@@ -12,7 +12,7 @@ const RECENT_ROUNDS = 3;
 const QUESTION_MODES = ['choice', 'choice', 'compare', 'choice', 'fill', 'choice', 'compare', 'choice', 'choice', 'compare', 'choice', 'fill'];
 const $ = (selector) => document.querySelector(selector);
 const app = $('#app');
-const state = { student: null, unit: null, questions: [], index: 0, score: 0, answered: false };
+const state = { student: null, unit: null, questions: [], index: 0, score: 0, questionPoints: POINTS, wrongAttempts: 0, answered: false };
 
 let audioContext = null;
 let musicTimer = null;
@@ -89,93 +89,215 @@ function question(id, prompt, answer, type, choices = [], hint = '找出題目�
   return { id, prompt, answer, type, choices, hint };
 }
 
-function buildLargeNumberQuestion(mode, seed) {
-  const visitorsA = rand(seed, 120000, 9800000);
-  const visitorsB = rand(seed >> 3, 110000, 8900000);
-  if (mode === 'compare') {
-    return question(`city-compare-${visitorsA}-${visitorsB}`, `兩座城市舉辦燈會，星光市有 ${visitorsA.toLocaleString()} 人次，彩虹市有 ${visitorsB.toLocaleString()} 人次。\n星光市 □ 彩虹市`, visitorsA > visitorsB ? '>' : visitorsA < visitorsB ? '<' : '=', 'compare', ['>', '<', '='], '先比較位數；位數相同時，再從最高位開始比較。');
-  }
-  if (mode === 'fill') {
-    const bigger = Math.max(visitorsA, visitorsB);
-    const smaller = Math.min(visitorsA, visitorsB);
-    return question(`library-diff-${bigger}-${smaller}`, `市立圖書館有 ${bigger.toLocaleString()} 本書，社區圖書館有 ${smaller.toLocaleString()} 本書。市立圖書館比社區圖書館多幾本？`, bigger - smaller, 'fill', [], '「比較多多少」可以用減法計算。');
-  }
-  const total = visitorsA + visitorsB;
-  return question(`festival-total-${visitorsA}-${visitorsB}`, `週末園遊會上午有 ${visitorsA.toLocaleString()} 人、下午有 ${visitorsB.toLocaleString()} 人入場，全天共有多少人？`, total, 'choice', numericChoices(total, seed, 1000), '把上午和下午的人數相加。');
+function symbol(left, right) {
+  return left > right ? '>' : left < right ? '<' : '=';
 }
 
-function buildMultiplicationQuestion(mode, seed) {
-  const boxes = rand(seed, 12, 68);
+function buildLargeNumberQuestion(mode, seed, variant) {
+  const first = rand(seed, 120000, 9800000);
+  const second = rand(seed >> 3, 110000, 8900000);
+  if (mode === 'compare') {
+    const scenes = [
+      [`兩座城市舉辦燈會，星光市有 ${first.toLocaleString()} 人次，彩虹市有 ${second.toLocaleString()} 人次。\n星光市 □ 彩虹市`, '先比較位數；位數相同時，再從最高位開始比較。'],
+      [`兩部科學影片的觀看次數分別是 ${first.toLocaleString()} 次和 ${second.toLocaleString()} 次。\n第一部 □ 第二部`, '把兩個數由最高位開始逐位比較。'],
+      [`兩個公益活動分別募集 ${first.toLocaleString()} 元和 ${second.toLocaleString()} 元。\n第一個活動 □ 第二個活動`, '先觀察兩個金額各有幾位數。']
+    ];
+    const scene = scenes[variant % scenes.length];
+    return question(`large-compare-${variant}-${first}-${second}`, scene[0], symbol(first, second), 'compare', ['>', '<', '='], scene[1]);
+  }
+  if (mode === 'fill') {
+    if (variant % 2 === 0) {
+      const bigger = Math.max(first, second);
+      const smaller = Math.min(first, second);
+      return question(`library-diff-${variant}-${bigger}-${smaller}`, `市立圖書館有 ${bigger.toLocaleString()} 本書，社區圖書館有 ${smaller.toLocaleString()} 本書。市立圖書館多幾本？`, bigger - smaller, 'fill', [], '「多多少」可以用較大的數減去較小的數。');
+    }
+    return question(`traffic-total-${variant}-${first}-${second}`, `國道上午有 ${first.toLocaleString()} 輛車通過，下午有 ${second.toLocaleString()} 輛。這一天共有幾輛？`, first + second, 'fill', [], '把上午與下午的數量合起來。');
+  }
+
+  const choiceVariant = variant % 7;
+  if (choiceVariant === 0) {
+    const answer = first + second;
+    return question(`festival-total-${variant}-${first}-${second}`, `週末園遊會上午有 ${first.toLocaleString()} 人、下午有 ${second.toLocaleString()} 人，全天共有多少人？`, answer, 'choice', numericChoices(answer, seed, 1000), '題目問「共有」，想想要把兩個時段合起來還是分開。');
+  }
+  if (choiceVariant === 1) {
+    const bigger = Math.max(first, second), smaller = Math.min(first, second), answer = bigger - smaller;
+    return question(`museum-diff-${variant}-${bigger}-${smaller}`, `自然博物館今年有 ${bigger.toLocaleString()} 人參觀，去年有 ${smaller.toLocaleString()} 人。今年比去年多多少人？`, answer, 'choice', numericChoices(answer, seed, 1000), '找出代表今年與去年的兩個數，再判斷「多多少」的運算。');
+  }
+  if (choiceVariant === 2) {
+    const digit = rand(seed >> 5, 2, 9), place = 100000, number = rand(seed >> 7, 1, 8) * 1000000 + digit * place + rand(seed >> 9, 0, 99999), answer = digit * place;
+    return question(`place-value-${variant}-${number}`, `城市運動會的經費是 ${number.toLocaleString()} 元，其中十萬位數字所代表的值是多少？`, answer, 'choice', numericChoices(answer, seed, place), '先找到十萬位，再想該位數字代表幾個十萬。');
+  }
+  if (choiceVariant === 3) {
+    const values = shuffle([first, second, first + rand(seed >> 5, 1, 90000), second + rand(seed >> 7, 1, 90000)], seed);
+    const answer = Math.max(...values);
+    return question(`largest-number-${variant}-${values.join('-')}`, `四個遊戲頻道的觀看次數如下，哪一個最多？`, answer, 'choice', values, '比較位數後，再從最高位逐位觀察。');
+  }
+  if (choiceVariant === 4) {
+    const target = Math.max(first, second) + Math.min(first, second), saved = Math.min(first, second), answer = target - saved;
+    return question(`fund-goal-${variant}-${target}-${saved}`, `班級義賣目標是 ${target.toLocaleString()} 元，目前已募集 ${saved.toLocaleString()} 元，還差多少元達標？`, answer, 'choice', numericChoices(answer, seed, 1000), '「還差多少」表示目標與目前數量之間的距離。');
+  }
+  if (choiceVariant === 5) {
+    const millions = rand(seed, 2, 8), tenThousands = rand(seed >> 4, 1, 9), hundreds = rand(seed >> 6, 1, 9), answer = millions * 1000000 + tenThousands * 10000 + hundreds * 100;
+    return question(`compose-number-${variant}-${answer}`, `${millions} 個一百萬、${tenThousands} 個一萬和 ${hundreds} 個一百合起來是多少？`, answer, 'choice', numericChoices(answer, seed, 10000), '依照每一部分的位值組合成一個數。');
+  }
+  const answer = first - Math.min(first - 1, second);
+  return question(`warehouse-left-${variant}-${first}-${second}`, `倉庫原有 ${first.toLocaleString()} 個積木，送出 ${Math.min(first - 1, second).toLocaleString()} 個後，還剩多少個？`, answer, 'choice', numericChoices(answer, seed, 1000), '注意題目問的是送出之後「還剩」多少。');
+}
+
+function buildMultiplicationQuestion(mode, seed, variant) {
+  const groups = rand(seed, 12, 68);
   const each = rand(seed >> 3, 24, 96);
+  const total = groups * each;
   if (mode === 'compare') {
-    const packs = rand(seed >> 5, 10, 60);
-    const packEach = rand(seed >> 7, 20, 90);
-    const left = boxes * each;
-    const right = packs * packEach;
-    return question(`gift-compare-${boxes}-${each}-${packs}-${packEach}`, `美術教室準備 ${boxes} 盒色筆，每盒 ${each} 枝；自然教室準備 ${packs} 包鉛筆，每包 ${packEach} 枝。\n色筆總數 □ 鉛筆總數`, left > right ? '>' : left < right ? '<' : '=', 'compare', ['>', '<', '='], '先分別算出兩邊的總數，再比較大小。');
-  }
-  const total = boxes * each;
-  if (mode === 'fill') {
-    return question(`seat-fill-${boxes}-${each}`, `學校禮堂排了 ${boxes} 排座位，每排有 ${each} 個。全部共有幾個座位？`, total, 'fill', [], '每排一樣多，可以用「排數 × 每排數量」。');
-  }
-  return question(`sticker-choice-${boxes}-${each}`, `老師買了 ${boxes} 包闖關貼紙，每包有 ${each} 張。總共有多少張貼紙？`, total, 'choice', numericChoices(total, seed, each), '用包數乘以每包的張數。');
-}
-
-function buildAngleQuestion(mode, seed) {
-  const angleValues = [25, 40, 55, 70, 90, 110, 125, 145, 160, 180];
-  const degree = angleValues[rand(seed, 0, angleValues.length - 1)];
-  const kind = degree < 90 ? '銳角' : degree === 90 ? '直角' : degree < 180 ? '鈍角' : '平角';
-  if (mode === 'compare') {
-    const other = angleValues[rand(seed >> 4, 0, angleValues.length - 1)];
-    return question(`turn-compare-${degree}-${other}`, `小安轉動遊戲方向盤 ${degree}°，小晴轉動 ${other}°。\n小安轉動的角度 □ 小晴轉動的角度`, degree > other ? '>' : degree < other ? '<' : '=', 'compare', ['>', '<', '='], '角度的度數越大，轉動的範圍越大。');
+    const otherGroups = rand(seed >> 5, 10, 60), otherEach = rand(seed >> 7, 20, 90), otherTotal = otherGroups * otherEach;
+    const scenes = [
+      `美術教室有 ${groups} 盒色筆，每盒 ${each} 枝；自然教室有 ${otherGroups} 包鉛筆，每包 ${otherEach} 枝。\n色筆總數 □ 鉛筆總數`,
+      `甲果園裝了 ${groups} 箱水果，每箱 ${each} 顆；乙果園裝了 ${otherGroups} 箱，每箱 ${otherEach} 顆。\n甲果園 □ 乙果園`,
+      `甲看臺有 ${groups} 排、每排 ${each} 席；乙看臺有 ${otherGroups} 排、每排 ${otherEach} 席。\n甲看臺座位 □ 乙看臺座位`
+    ];
+    return question(`multiply-compare-${variant}-${groups}-${each}-${otherGroups}-${otherEach}`, scenes[variant % scenes.length], symbol(total, otherTotal), 'compare', ['>', '<', '='], '先分別求出兩邊的總量，再做比較。');
   }
   if (mode === 'fill') {
-    return question(`sign-angle-${degree}`, `公園指示牌形成一個平角，其中一邊是 ${degree}°，另一邊是多少度？`, 180 - degree, 'fill', [], '平角是 180°，用 180° 減去已知角度。');
+    const prompts = [`學校禮堂排了 ${groups} 排座位，每排 ${each} 個，共有幾個座位？`, `手作課準備 ${groups} 袋珠子，每袋 ${each} 顆，共有幾顆？`];
+    return question(`multiply-fill-${variant}-${groups}-${each}`, prompts[variant % prompts.length], total, 'fill', [], '把「幾組」和「每組幾個」圈出來。');
   }
-  return question(`clock-kind-${degree}`, `遊戲中的時鐘指針形成 ${degree}° 的角，這是哪一種角？`, kind, 'choice', shuffle(['銳角', '直角', '鈍角', '平角'], seed), '銳角小於 90°；直角是 90°；鈍角介於 90° 和 180°；平角是 180°。');
+  const prompts = [
+    `老師買了 ${groups} 包闖關貼紙，每包 ${each} 張，共有多少張？`,
+    `電影院有 ${groups} 排座位，每排 ${each} 個，全部可坐多少人？`,
+    `園遊會訂了 ${groups} 箱果汁，每箱 ${each} 瓶，共有多少瓶？`,
+    `果園採收 ${groups} 籃橘子，每籃 ${each} 顆，共採收多少顆？`,
+    `影印機每分鐘印 ${each} 張，連續印 ${groups} 分鐘，共印幾張？`,
+    `闖關賽有 ${groups} 隊，每隊得到 ${each} 分，總分是多少？`,
+    `工廠一天組裝 ${each} 台玩具車，${groups} 天共組裝幾台？`
+  ];
+  return question(`multiply-choice-${variant}-${groups}-${each}`, prompts[variant % prompts.length], total, 'choice', numericChoices(total, seed, each), '先判斷有幾組，以及每一組的數量。');
 }
 
-function buildDivisionQuestion(mode, seed) {
-  const groups = rand(seed, 4, 32);
+function buildAngleQuestion(mode, seed, variant) {
+  const angles = [25, 35, 45, 55, 70, 90, 110, 125, 145, 160, 180];
+  const degree = angles[rand(seed, 0, angles.length - 1)];
+  if (mode === 'compare') {
+    const other = angles[rand(seed >> 4, 0, angles.length - 1)];
+    const scenes = [
+      `小安把書本打開成 ${degree}°，小晴把書本打開成 ${other}°。\n小安的開口 □ 小晴的開口`,
+      `兩把剪刀的開口分別是 ${degree}° 和 ${other}°。\n第一把剪刀 □ 第二把剪刀`,
+      `機器人甲轉彎 ${degree}°，機器人乙轉彎 ${other}°。\n甲的轉角 □ 乙的轉角`
+    ];
+    return question(`angle-compare-${variant}-${degree}-${other}`, scenes[variant % scenes.length], symbol(degree, other), 'compare', ['>', '<', '='], '把兩個角的度數放在同一條數線上比較。');
+  }
+  if (mode === 'fill') {
+    if (variant % 2 === 0) {
+      const known = rand(seed, 20, 80);
+      return question(`right-angle-gap-${variant}-${known}`, `木工課要做一個 90° 的直角，目前已畫出 ${known}°，還要補上幾度？`, 90 - known, 'fill', [], '完整的直角是 90°，找出已知部分與 90° 的差。');
+    }
+    return question(`three-quarter-turn-${variant}`, `遊樂設施轉了四分之三圈，總共轉了幾度？`, 270, 'fill', [], '先想一整圈的度數，再取其中四分之三。');
+  }
+
+  const choiceVariant = variant % 7;
+  if (choiceVariant === 0) {
+    const kind = degree < 90 ? '銳角' : degree === 90 ? '直角' : degree < 180 ? '鈍角' : '平角';
+    return question(`kite-angle-${variant}-${degree}`, `風箏線和地面形成 ${degree}° 的角，這個角屬於哪一類？`, kind, 'choice', shuffle(['銳角', '直角', '鈍角', '平角'], seed), '先回想銳角、直角、鈍角和平角的度數範圍。');
+  }
+  if (choiceVariant === 1) {
+    return question(`quarter-turn-${variant}`, `機器人原本面向北方，向右轉四分之一圈後面向東方。它轉了幾度？`, 90, 'choice', shuffle([45, 90, 180, 360], seed), '把一整圈平均分成四份。');
+  }
+  if (choiceVariant === 2) {
+    const read = rand(seed, 20, 160);
+    return question(`protractor-read-${variant}-${read}`, `量角時，角的一邊對齊量角器右側的 0°，另一邊通過內圈 ${read}° 刻度。這個角是多少度？`, read, 'choice', numericChoices(read, seed, 10), '先確認起點在量角器哪一側的 0°，再讀同一圈刻度。');
+  }
+  if (choiceVariant === 3) {
+    const turned = rand(seed, 40, 320), answer = 360 - turned;
+    return question(`full-turn-left-${variant}-${turned}`, `旋轉舞臺已轉了 ${turned}°，還要再轉幾度才會完成一整圈？`, answer, 'choice', numericChoices(answer, seed, 20), '一整圈有固定的總度數，找出尚未完成的部分。');
+  }
+  if (choiceVariant === 4) {
+    const first = rand(seed, 20, 70), second = rand(seed >> 4, 20, 70), answer = first + second;
+    return question(`paper-fold-sum-${variant}-${first}-${second}`, `摺紙圖案中兩個相鄰的小角分別是 ${first}° 和 ${second}°，合成的大角是多少度？`, answer, 'choice', numericChoices(answer, seed, 10), '相鄰的兩個小角合起來，可以把度數相加。');
+  }
+  if (choiceVariant === 5) {
+    return question(`clock-three-${variant}`, `下午 3 點整，時針與分針形成的較小角是多少度？`, 90, 'choice', shuffle([30, 60, 90, 180], seed), '想像鐘面被平均分成 12 格，每格代表相同的角度。');
+  }
+  return question(`angle-tool-${variant}`, `美術課要準確量出海報上兩條線的夾角，最適合使用哪一種工具？`, '量角器', 'choice', shuffle(['直尺', '量角器', '圓規', '三角板'], seed), '選擇能直接讀出角度刻度的工具。');
+}
+
+function buildDivisionQuestion(mode, seed, variant) {
+  const divisor = rand(seed, 4, 32);
   const quotient = rand(seed >> 3, 8, 65);
-  const remainder = rand(seed >> 5, 0, groups - 1);
-  const items = groups * quotient + remainder;
+  const remainder = rand(seed >> 5, 0, divisor - 1);
+  const items = divisor * quotient + remainder;
   if (mode === 'compare') {
-    const otherGroups = rand(seed >> 7, 4, 30);
-    const otherEach = rand(seed >> 9, 8, 60);
-    const otherItems = otherGroups * otherEach;
-    return question(`team-compare-${items}-${groups}-${otherItems}-${otherGroups}`, `甲班把 ${items - remainder} 顆球平均放入 ${groups} 個籃子；乙班把 ${otherItems} 顆球平均放入 ${otherGroups} 個籃子。\n甲班每籃球數 □ 乙班每籃球數`, quotient > otherEach ? '>' : quotient < otherEach ? '<' : '=', 'compare', ['>', '<', '='], '先算兩班每個籃子各有幾顆，再比較。');
+    const otherDivisor = rand(seed >> 7, 4, 30), otherEach = rand(seed >> 9, 8, 60), otherItems = otherDivisor * otherEach;
+    const scenes = [
+      `甲班把 ${items - remainder} 顆球平均放入 ${divisor} 籃；乙班把 ${otherItems} 顆球平均放入 ${otherDivisor} 籃。\n甲班每籃 □ 乙班每籃`,
+      `甲店將 ${items - remainder} 塊餅乾平均裝成 ${divisor} 袋；乙店將 ${otherItems} 塊裝成 ${otherDivisor} 袋。\n甲店每袋 □ 乙店每袋`,
+      `甲隊把 ${items - remainder} 張卡片平分給 ${divisor} 人；乙隊把 ${otherItems} 張平分給 ${otherDivisor} 人。\n甲隊每人 □ 乙隊每人`
+    ];
+    return question(`division-compare-${variant}-${items}-${divisor}-${otherItems}-${otherDivisor}`, scenes[variant % scenes.length], symbol(quotient, otherEach), 'compare', ['>', '<', '='], '先各自完成平均分配，再比較每份的數量。');
   }
   if (mode === 'fill') {
-    return question(`picnic-rem-${items}-${groups}`, `班上有 ${items} 瓶果汁，每 ${groups} 瓶裝一箱，裝滿後還剩幾瓶？`, remainder, 'fill', [], '餘數就是分組後沒有裝滿一箱的數量，而且一定小於除數。');
+    if (variant % 2 === 0) return question(`juice-remainder-${variant}-${items}-${divisor}`, `班上有 ${items} 瓶果汁，每 ${divisor} 瓶裝一箱，裝滿後還剩幾瓶？`, remainder, 'fill', [], '想想最多能裝滿幾箱，沒有裝箱的就是餘數。');
+    return question(`book-quotient-${variant}-${items}-${remainder}-${divisor}`, `圖書館把 ${items - remainder} 本書平均分到 ${divisor} 個班，每班有幾本？`, quotient, 'fill', [], '找出被平均分配的總數和份數。');
   }
-  return question(`book-share-${items}-${remainder}-${groups}`, `圖書館把 ${items - remainder} 本故事書平均分到 ${groups} 個班級，每班可分到幾本？`, quotient, 'choice', numericChoices(quotient, seed, 2), '用故事書總數除以班級數。');
+  const choiceVariant = variant % 7;
+  const prompts = [
+    `把 ${items - remainder} 本故事書平均分到 ${divisor} 個班，每班可分到幾本？`,
+    `${items - remainder} 位學生平均分成 ${divisor} 隊，每隊有幾人？`,
+    `遊覽車每輛坐 ${divisor} 人，${items} 人至少需要幾輛車？`,
+    `${items} 瓶飲料每 ${divisor} 瓶裝一箱，最多可裝滿幾箱？`,
+    `一條長 ${items - remainder} 公分的緞帶平均剪成 ${divisor} 段，每段幾公分？`,
+    `${items} 顆球每 ${divisor} 顆裝一袋，裝完滿袋後剩幾顆？`,
+    `有 ${items - remainder} 張門票，平均分給 ${divisor} 組，每組幾張？`
+  ];
+  const answers = [quotient, quotient, Math.ceil(items / divisor), Math.floor(items / divisor), quotient, remainder, quotient];
+  const answer = answers[choiceVariant];
+  return question(`division-choice-${variant}-${items}-${divisor}`, prompts[choiceVariant], answer, 'choice', numericChoices(answer, seed, 2), choiceVariant === 2 ? '最後不足一車的人也需要一輛車。' : '先判斷題目問的是商、餘數，還是需要的完整組數。');
 }
 
-function buildKilometerQuestion(mode, seed) {
-  const km = rand(seed, 1, 9);
-  const meters = rand(seed >> 3, 40, 950);
-  const totalMeters = km * 1000 + meters;
+function buildKilometerQuestion(mode, seed, variant) {
+  const km = rand(seed, 1, 9), meters = rand(seed >> 3, 40, 950), totalMeters = km * 1000 + meters;
   if (mode === 'compare') {
-    const otherKm = rand(seed >> 5, 1, 9);
-    const otherMeters = rand(seed >> 7, 20, 980);
-    const otherTotal = otherKm * 1000 + otherMeters;
-    return question(`route-compare-${totalMeters}-${otherTotal}`, `單車道甲長 ${km} 公里 ${meters} 公尺，單車道乙長 ${otherKm} 公里 ${otherMeters} 公尺。\n甲車道 □ 乙車道`, totalMeters > otherTotal ? '>' : totalMeters < otherTotal ? '<' : '=', 'compare', ['>', '<', '='], '先把兩條車道都換成公尺，再比較大小。');
+    const otherKm = rand(seed >> 5, 1, 9), otherMeters = rand(seed >> 7, 20, 980), otherTotal = otherKm * 1000 + otherMeters;
+    const scenes = [
+      `單車道甲長 ${km} 公里 ${meters} 公尺，乙長 ${otherKm} 公里 ${otherMeters} 公尺。\n甲車道 □ 乙車道`,
+      `甲校車路線長 ${km} 公里 ${meters} 公尺，乙路線長 ${otherKm} 公里 ${otherMeters} 公尺。\n甲路線 □ 乙路線`,
+      `甲步道長 ${totalMeters} 公尺，乙步道長 ${otherKm} 公里 ${otherMeters} 公尺。\n甲步道 □ 乙步道`
+    ];
+    return question(`distance-compare-${variant}-${totalMeters}-${otherTotal}`, scenes[variant % scenes.length], symbol(totalMeters, otherTotal), 'compare', ['>', '<', '='], '先統一成相同的長度單位，再比較。');
   }
   if (mode === 'fill') {
-    return question(`hike-fill-${km}-${meters}`, `四年級戶外教學走了 ${km} 公里又 ${meters} 公尺，總共走了多少公尺？`, totalMeters, 'fill', [], '1 公里是 1000 公尺。');
+    if (variant % 2 === 0) return question(`hike-meters-${variant}-${km}-${meters}`, `戶外教學走了 ${km} 公里又 ${meters} 公尺，總共走幾公尺？`, totalMeters, 'fill', [], '先把公里換成公尺，再與剩下的公尺合起來。');
+    const first = rand(seed, 1, 4) * 1000 + rand(seed >> 5, 100, 900), second = rand(seed >> 7, 100, 900);
+    return question(`route-left-${variant}-${first}-${second}`, `健走路線全長 ${first} 公尺，已走 ${second} 公尺，還剩幾公尺？`, first - second, 'fill', [], '全長扣掉已經走過的距離。');
   }
-  return question(`bus-choice-${km}-${meters}`, `校車從學校到博物館的路程是 ${km} 公里 ${meters} 公尺，換成公尺是多少？`, totalMeters, 'choice', numericChoices(totalMeters, seed, 100), '先把公里乘以 1000，再加上公尺數。');
+  const choiceVariant = variant % 7;
+  if (choiceVariant === 0) return question(`bus-convert-${variant}-${km}-${meters}`, `校車到博物館的路程是 ${km} 公里 ${meters} 公尺，換成公尺是多少？`, totalMeters, 'choice', numericChoices(totalMeters, seed, 100), '先把公里換成公尺，再加上原有的公尺。');
+  if (choiceVariant === 1) {
+    const secondLeg = rand(seed >> 5, 100, 900), answer = totalMeters + secondLeg;
+    return question(`trail-total-${variant}-${totalMeters}-${secondLeg}`, `步道第一段長 ${km} 公里 ${meters} 公尺，第二段長 ${secondLeg} 公尺，全程幾公尺？`, answer, 'choice', numericChoices(answer, seed, 100), '兩段長度要先使用相同單位才能相加。');
+  }
+  if (choiceVariant === 2) {
+    const walked = rand(seed >> 5, 100, Math.min(900, totalMeters - 1)), answer = totalMeters - walked;
+    return question(`bike-left-${variant}-${totalMeters}-${walked}`, `單車路線全長 ${totalMeters} 公尺，已騎 ${walked} 公尺，還剩多少公尺？`, answer, 'choice', numericChoices(answer, seed, 100), '題目問「還剩」，找出全長與已完成距離的關係。');
+  }
+  if (choiceVariant === 3) {
+    const lap = rand(seed, 200, 800), laps = rand(seed >> 5, 3, 8), answer = lap * laps;
+    return question(`run-laps-${variant}-${lap}-${laps}`, `操場一圈 ${lap} 公尺，小哲跑了 ${laps} 圈，共跑幾公尺？`, answer, 'choice', numericChoices(answer, seed, lap), '每一圈一樣長，想想有幾個相同的距離。');
+  }
+  if (choiceVariant === 4) return question(`equivalent-km-${variant}-${km}`, `下列哪一個長度和 ${km} 公里一樣長？`, km * 1000, 'choice', shuffle([km * 100, km * 1000, km * 10000, km * 100000], seed), '回想公里和公尺之間的倍率。');
+  if (choiceVariant === 5) {
+    const metersOnly = rand(seed, 10, 99), answer = metersOnly * 100;
+    return question(`meter-cm-${variant}-${metersOnly}`, `教室走廊長 ${metersOnly} 公尺，換成公分是多少？`, answer, 'choice', numericChoices(answer, seed, 100), '先回想 1 公尺包含多少公分。');
+  }
+  const parts = rand(seed, 2, 6), partMeters = rand(seed >> 4, 200, 900), answer = parts * partMeters;
+  return question(`relay-distance-${variant}-${parts}-${partMeters}`, `接力賽每一棒跑 ${partMeters} 公尺，共有 ${parts} 棒，總距離是多少公尺？`, answer, 'choice', numericChoices(answer, seed, partMeters), '每一棒距離相同，可以找出共有幾個相同距離。');
 }
 
-function buildQuestion(unit, mode, seed) {
-  if (unit.slug === 'large-numbers') return buildLargeNumberQuestion(mode, seed);
-  if (unit.slug === 'multiplication') return buildMultiplicationQuestion(mode, seed);
-  if (unit.slug === 'angles') return buildAngleQuestion(mode, seed);
-  if (unit.slug === 'division') return buildDivisionQuestion(mode, seed);
-  return buildKilometerQuestion(mode, seed);
+function buildQuestion(unit, mode, seed, variant) {
+  if (unit.slug === 'large-numbers') return buildLargeNumberQuestion(mode, seed, variant);
+  if (unit.slug === 'multiplication') return buildMultiplicationQuestion(mode, seed, variant);
+  if (unit.slug === 'angles') return buildAngleQuestion(mode, seed, variant);
+  if (unit.slug === 'division') return buildDivisionQuestion(mode, seed, variant);
+  return buildKilometerQuestion(mode, seed, variant);
 }
-
 function buildQuestions(unit) {
   const prior = new Set(getRecent(unit.slug).flat());
   const created = [];
@@ -185,7 +307,8 @@ function buildQuestions(unit) {
     guard += 1;
     seed = (seed * 1664525 + 1013904223) % 2147483647;
     const mode = QUESTION_MODES[created.length];
-    const item = buildQuestion(unit, mode, seed);
+    const variant = created.filter((existing) => existing.type === mode).length;
+    const item = buildQuestion(unit, mode, seed, variant);
     if (!prior.has(item.id) && !created.some((existing) => existing.id === item.id)) created.push(item);
   }
   return created;
@@ -206,7 +329,7 @@ function renderHome() {
   state.unit = null;
   const student = state.student || getStudent();
   state.student = student;
-  app.innerHTML = `<section class="hero"><div class="hero-copy"><div class="hero-orbit orbit-one">＋</div><div class="hero-orbit orbit-two">×</div><p class="eyebrow">四年級數學 × 闖關學習</p><h1>把生活中的數學，<br><span style="color:var(--teal)">玩成一場冒險。</span></h1><p>從校園園遊會、戶外教學到單車道，五座關卡島把數學放進熟悉的生活情境。</p><div class="notice">題型比例：選擇題最多、比大小次之、填空題最少；最近三次挑戰不會遇到相同題目。</div></div>${loginPanel(student)}</section><section><div class="section-heading"><div><h2>選擇一座關卡島</h2><p>${student ? '你已登入，點選任一單元即可開始' : '完成報到後即可進入所有單元'}</p></div></div><div class="units-grid">${UNITS.map(unitCard).join('')}</div></section>`;
+  app.innerHTML = `<section class="hero"><div class="hero-copy"><div class="hero-orbit orbit-one">＋</div><div class="hero-orbit orbit-two">×</div><p class="eyebrow">四年級數學 × 闖關學習</p><h1>把生活中的數學，<br><span style="color:var(--teal)">玩成一場冒險。</span></h1><p>從校園園遊會、戶外教學到單車道，五座關卡島把數學放進熟悉的生活情境。</p><div class="notice">題型比例：選擇題最多、比大小次之、填空題最少。每題 20 分，答錯一次扣 5 分；最近三次挑戰不會遇到相同題目。</div></div>${loginPanel(student)}</section><section><div class="section-heading"><div><h2>選擇一座關卡島</h2><p>${student ? '你已登入，點選任一單元即可開始' : '完成報到後即可進入所有單元'}</p></div></div><div class="units-grid">${UNITS.map(unitCard).join('')}</div></section>`;
   updatePill();
 
   $('#loginForm')?.addEventListener('submit', (event) => {
@@ -254,10 +377,11 @@ function startGame(slug) {
   remember(state.unit.slug, state.questions.map((item) => item.id));
   state.index = 0;
   state.score = 0;
+  state.questionPoints = POINTS;
+  state.wrongAttempts = 0;
   state.answered = false;
   renderGame();
 }
-
 function answerMarkup(item) {
   if (item.type === 'fill') {
     return `<form class="answer-form" id="answerForm"><input id="answer" autocomplete="off" aria-label="答案" required placeholder="輸入答案" /><button class="primary" type="submit">送出答案</button></form>`;
@@ -269,7 +393,7 @@ function renderGame() {
   const unit = state.unit;
   const item = state.questions[state.index];
   const typeLabel = item.type === 'choice' ? '生活情境選擇題' : item.type === 'compare' ? '比大小挑戰' : '短答填空題';
-  app.innerHTML = `<div class="game-layout" style="--unit-accent:${unit.accent}"><section class="game-card"><div class="game-head"><div><p class="eyebrow">${unit.icon} 單元 ${unit.no}｜${unit.title}</p><h1>第 ${state.index + 1} 題</h1></div><div class="progress"><span>${state.score} / 240 分</span><div class="progress-bar"><i style="width:${(state.index / TOTAL) * 100}%"></i></div></div></div><p class="question-meta">${typeLabel}｜答對 +20 分</p><p class="question">${item.prompt}</p>${answerMarkup(item)}<p class="feedback" id="feedback" aria-live="polite"></p><div class="game-actions"><button class="primary next-button" id="nextButton" type="button" hidden>${state.index === TOTAL - 1 ? '查看成績' : '下一題'}</button><button class="secondary" id="quitBtn" type="button">回到單元首頁</button></div></section><aside class="leaderboard" id="leaderboard"><p>載入排行榜中…</p></aside></div>`;
+  app.innerHTML = `<div class="game-layout" style="--unit-accent:${unit.accent}"><section class="game-card"><div class="game-head"><div><p class="eyebrow">${unit.icon} 單元 ${unit.no}｜${unit.title}</p><h1>第 ${state.index + 1} 題</h1></div><div class="progress"><span><strong id="totalScore">${state.score}</strong> / 240 分</span><div class="progress-bar"><i style="width:${(state.index / TOTAL) * 100}%"></i></div></div></div><div class="question-meta"><span>${typeLabel}</span><span class="score-chip">本題 <strong id="questionValue">${state.questionPoints}</strong> 分</span><span class="penalty-note">答錯一次 −5 分</span></div><p class="question">${item.prompt}</p>${answerMarkup(item)}<p class="feedback" id="feedback" aria-live="polite"></p><div class="game-actions"><button class="primary next-button" id="nextButton" type="button" hidden>${state.index === TOTAL - 1 ? '查看成績' : '下一題'}</button><button class="secondary" id="quitBtn" type="button">回到單元首頁</button></div></section><aside class="leaderboard" id="leaderboard"><p>載入排行榜中…</p></aside></div>`;
   leaderboard(unit);
   $('#answerForm')?.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -280,27 +404,16 @@ function renderGame() {
   $('#quitBtn').addEventListener('click', renderHome);
   $('#answer')?.focus();
 }
-
 function normalize(value) {
   return String(value).trim().replace(/,/g, '').replace(/＞/g, '>').replace(/＜/g, '<').replace(/＝/g, '=').replace(/度/g, '').replace(/°/g, '');
 }
 
-function gradeAnswer(raw, selectedButton = null) {
-  if (state.answered) return;
-  const item = state.questions[state.index];
-  const correct = normalize(raw) === normalize(item.answer);
-  state.answered = true;
-  if (correct) state.score += POINTS;
-
-  const feedback = $('#feedback');
-  feedback.className = `feedback ${correct ? 'ok' : 'no'}`;
-  feedback.textContent = correct ? '答對了！生活中的數學被你破解了，+20 分！' : `這題的答案是「${item.answer}」。${item.hint}`;
-
+function finishCurrentQuestion(item, selectedButton = null) {
   document.querySelectorAll('[data-answer]').forEach((button) => {
     button.disabled = true;
     if (normalize(button.dataset.answer) === normalize(item.answer)) button.classList.add('correct-choice');
   });
-  if (selectedButton && !correct) selectedButton.classList.add('wrong-choice');
+  if (selectedButton && normalize(selectedButton.dataset.answer) !== normalize(item.answer)) selectedButton.classList.add('wrong-choice');
   const input = $('#answer');
   if (input) input.disabled = true;
   const formButton = $('#answerForm button');
@@ -308,17 +421,61 @@ function gradeAnswer(raw, selectedButton = null) {
   $('#nextButton').hidden = false;
 }
 
+function gradeAnswer(raw, selectedButton = null) {
+  if (state.answered) return;
+  const item = state.questions[state.index];
+  const correct = normalize(raw) === normalize(item.answer);
+  const feedback = $('#feedback');
+
+  if (correct) {
+    state.answered = true;
+    state.score += state.questionPoints;
+    feedback.className = 'feedback ok';
+    feedback.textContent = `答對了！本題獲得 ${state.questionPoints} 分。`;
+    const totalScore = $('#totalScore');
+    if (totalScore) totalScore.textContent = state.score;
+    finishCurrentQuestion(item, selectedButton);
+    return;
+  }
+
+  state.wrongAttempts += 1;
+  state.questionPoints = Math.max(0, state.questionPoints - 5);
+  const questionValue = $('#questionValue');
+  if (questionValue) questionValue.textContent = state.questionPoints;
+  if (selectedButton) {
+    selectedButton.disabled = true;
+    selectedButton.classList.add('wrong-choice');
+  }
+
+  if (state.questionPoints === 0) {
+    state.answered = true;
+    feedback.className = 'feedback no exhausted';
+    feedback.textContent = `本題分數已扣完，正確答案是「${item.answer}」。先看懂解法，再挑戰下一題！`;
+    finishCurrentQuestion(item, selectedButton);
+    return;
+  }
+
+  feedback.className = 'feedback no';
+  feedback.textContent = `答錯一次，扣 5 分，本題還有 ${state.questionPoints} 分。提示：${item.hint}`;
+  const input = $('#answer');
+  if (input) {
+    input.value = '';
+    input.focus();
+  }
+}
+
 function nextQuestion() {
   if (!state.answered) return;
   if (state.index < TOTAL - 1) {
     state.index += 1;
+    state.questionPoints = POINTS;
+    state.wrongAttempts = 0;
     state.answered = false;
     renderGame();
   } else {
     finishGame();
   }
 }
-
 function mergeLocalScore(unit, score) {
   const key = `scores:${unit.slug}`;
   const rows = JSON.parse(sessionStorage.getItem(key) || '[]');

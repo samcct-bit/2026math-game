@@ -108,3 +108,11 @@ body::after { width:260px; height:180px; right:-70px; top:95px; background:radia
 @keyframes result-pop { 0% { transform:scale(.4) rotate(-30deg); opacity:0; } 75% { transform:scale(1.12) rotate(8deg); } 100% { transform:scale(1) rotate(0); opacity:1; } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; } }
 @media (max-width:650px) { .header-actions { gap:6px; }.music-toggle { font-size:.78rem; padding:7px 9px; }.student-pill { max-width:145px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }.choice-grid { grid-template-columns:1fr; }.compare-grid { grid-template-columns:repeat(3,1fr); }.hero-orbit { display:none; } }
+
+/* 每題扣分與重試狀態 */
+.question-meta { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+.score-chip { display:inline-flex; align-items:center; gap:4px; padding:5px 10px; border-radius:999px; color:#075b45; background:#dffbed; border:1px solid #9ae6c8; }
+.score-chip strong { font-size:1.08rem; }
+.penalty-note { display:inline-flex; padding:5px 10px; border-radius:999px; color:#a33a10; background:#fff0e7; border:1px solid #fed0b7; font-size:.86rem; }
+.feedback.exhausted { padding:12px 14px; border-radius:14px; background:#fff0e7; }
+.choice-button.wrong-choice:disabled { text-decoration:line-through; }
