@@ -1,0 +1,61 @@
+:root { --ink:#17324d; --muted:#557086; --teal:#0f766e; --teal-dark:#0b514d; --mint:#dff7f1; --cream:#fffaf1; --orange:#f59e0b; --shadow:0 18px 45px rgba(26,65,75,.14); }
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; color:var(--ink); font-family:'Noto Sans TC', system-ui, sans-serif; background:linear-gradient(150deg,#dff7ff 0%,#f6fffb 45%,#fff2d6 100%); }
+button,input { font:inherit; }
+button { cursor:pointer; border:0; }
+.app-shell { min-height:100vh; display:flex; flex-direction:column; }
+.topbar { display:flex; align-items:center; justify-content:space-between; max-width:1180px; width:100%; margin:0 auto; padding:22px 24px 12px; }
+.brand { text-decoration:none; color:var(--ink); font-weight:900; font-size:clamp(1.25rem,3vw,1.8rem); display:flex; gap:12px; align-items:center; }
+.brand-mark { display:grid; place-items:center; width:44px; height:44px; color:white; background:var(--teal); border-radius:14px; font-size:1.75rem; transform:rotate(-5deg); }
+.student-pill { padding:8px 14px; border-radius:999px; background:white; color:var(--teal-dark); font-weight:700; box-shadow:0 5px 16px #174c5b18; }
+.main-content { width:min(1180px,100%); margin:0 auto; padding:22px 24px 54px; flex:1; }
+.hero { display:grid; grid-template-columns:1.15fr .85fr; gap:24px; align-items:stretch; margin:18px 0 28px; }
+.hero-copy,.login-card,.game-card,.leaderboard { background:rgba(255,255,255,.9); border:1px solid #ffffff; border-radius:30px; box-shadow:var(--shadow); }
+.hero-copy { padding:clamp(26px,5vw,60px); background:linear-gradient(140deg,#fff 10%,#effcf8); }
+.eyebrow { color:var(--teal); font-weight:900; letter-spacing:.12em; margin:0 0 10px; }
+h1 { margin:0; font-size:clamp(2.1rem,6vw,4.3rem); line-height:1.12; letter-spacing:-.05em; }
+.hero-copy p { font-size:1.08rem; line-height:1.8; color:var(--muted); max-width:35rem; }
+.login-card { padding:28px; display:flex; flex-direction:column; justify-content:center; }
+.login-card h2 { margin:0 0 8px; }
+.login-card p { margin:0 0 18px; color:var(--muted); }
+.field-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+label { display:grid; gap:6px; font-weight:700; font-size:.92rem; }
+input { width:100%; padding:13px 14px; border:2px solid #d5e8e7; border-radius:14px; color:var(--ink); background:#fbfffe; outline:0; }
+input:focus { border-color:var(--teal); box-shadow:0 0 0 4px #0f766e18; }
+.primary,.secondary { border-radius:14px; padding:13px 18px; font-weight:900; transition:.18s ease; }
+.primary { margin-top:16px; background:var(--teal); color:#fff; box-shadow:0 8px 18px #0f766e2b; }
+.primary:hover { background:var(--teal-dark); transform:translateY(-1px); }
+.secondary { background:var(--mint); color:var(--teal-dark); }
+.section-heading { display:flex; justify-content:space-between; align-items:end; gap:12px; margin:28px 0 14px; }
+.section-heading h2 { margin:0; font-size:clamp(1.4rem,3vw,2rem); }
+.section-heading p { margin:0; color:var(--muted); }
+.units-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; }
+.unit-card { position:relative; overflow:hidden; min-height:215px; padding:22px 18px; border-radius:22px; color:#17324d; background:var(--unit-bg,#fff); box-shadow:0 10px 26px rgba(26,65,75,.11); transition:.2s ease; text-align:left; }
+.unit-card:hover { transform:translateY(-5px); box-shadow:0 15px 30px rgba(26,65,75,.18); }
+.unit-number { font-size:2.6rem; line-height:1; font-weight:900; color:var(--unit-accent,#0f766e); }
+.unit-card h3 { margin:16px 0 7px; font-size:1.16rem; }
+.unit-card p { margin:0; color:#426477; line-height:1.5; font-size:.9rem; }
+.unit-card span:last-child { position:absolute; right:18px; bottom:16px; color:var(--unit-accent,#0f766e); font-weight:900; }
+.unit-card.locked { opacity:.62; cursor:not-allowed; }
+.game-layout { display:grid; grid-template-columns:minmax(0,1fr) 330px; gap:20px; align-items:start; }
+.game-card { padding:clamp(20px,4vw,40px); }
+.game-head { display:flex; justify-content:space-between; gap:15px; align-items:start; border-bottom:1px solid #dceceb; padding-bottom:16px; }
+.game-head h1 { font-size:clamp(1.6rem,4vw,2.5rem); }
+.progress { min-width:145px; text-align:right; color:var(--muted); font-weight:700; }
+.progress-bar { height:10px; margin-top:8px; background:#e4efef; border-radius:999px; overflow:hidden; }
+.progress-bar i { display:block; height:100%; background:var(--teal); border-radius:inherit; transition:width .25s ease; }
+.question-meta { color:var(--teal); font-weight:900; margin:25px 0 8px; }
+.question { font-size:clamp(1.6rem,4vw,2.75rem); font-weight:900; line-height:1.4; margin:0 0 22px; }
+.answer-form { display:flex; gap:10px; max-width:560px; }
+.answer-form input { font-size:1.4rem; }
+.answer-form button { white-space:nowrap; }
+.feedback { min-height:28px; margin:16px 0 0; font-weight:700; }
+.feedback.ok { color:#11815b; }.feedback.no { color:#c2410c; }
+.leaderboard { padding:22px; position:sticky; top:18px; }
+.leaderboard h2 { margin:0 0 4px; }.leaderboard p { color:var(--muted); margin:0 0 14px; font-size:.9rem; }
+.rank-list { margin:0; padding:0; list-style:none; display:grid; gap:8px; }.rank-list li { display:grid; grid-template-columns:30px 1fr auto; gap:8px; align-items:center; padding:9px 10px; border-radius:12px; background:#f5fbfa; }.rank-list li:first-child { background:#fff5cf; }.rank { color:var(--teal); font-weight:900; }.rank-score { font-weight:900; }
+.result { text-align:center; padding:18px 0 8px; }.result-score { font-size:clamp(3rem,10vw,6rem); color:var(--teal); font-weight:900; line-height:1; margin:15px 0; }.result-actions { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; }
+.notice { padding:12px 15px; border-radius:14px; background:#fff8e6; color:#8a5a04; font-size:.9rem; line-height:1.6; }
+footer { text-align:center; padding:18px 24px 26px; color:#5d7481; font-size:.8rem; }
+@media (max-width:850px) { .hero,.game-layout { grid-template-columns:1fr; }.units-grid { grid-template-columns:repeat(2,1fr); }.leaderboard { position:static; } }
+@media (max-width:480px) { .topbar { padding:16px 16px 6px; }.main-content { padding:15px 16px 38px; }.student-pill { font-size:.8rem; padding:6px 10px; }.units-grid { grid-template-columns:1fr; }.field-row { grid-template-columns:1fr; }.hero-copy,.login-card,.game-card,.leaderboard { border-radius:22px; }.answer-form { flex-direction:column; } }

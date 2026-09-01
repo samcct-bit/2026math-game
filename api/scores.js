@@ -1,0 +1,49 @@
+import { sql } from '@vercel/postgres';
+
+async function ensureTable() {
+  await sql`CREATE TABLE IF NOT EXISTS scores (
+    id SERIAL PRIMARY KEY,
+    unit_slug VARCHAR(32) NOT NULL,
+    class_no VARCHAR(16) NOT NULL,
+    student_no VARCHAR(16) NOT NULL,
+    score INTEGER NOT NULL CHECK (score >= 0 AND score <= 240),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`;
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!process.env.POSTGRES_URL && !process.env.POSTGRES_PRISMA_URL) {
+    return res.status(200).json({ scores: [], database: 'not-configured' });
+  }
+
+  try {
+    await ensureTable();
+    if (req.method === 'POST') {
+      const { unit, classNo, studentNo, score } = req.body || {};
+      const numericScore = Number(score);
+      if (!unit || !classNo || !studentNo || !Number.isInteger(numericScore) || numericScore < 0 || numericScore > 240) {
+        return res.status(400).json({ error: '資料格式不正確' });
+      }
+      await sql`INSERT INTO scores (unit_slug, class_no, student_no, score)
+        VALUES (${String(unit).slice(0, 32)}, ${String(classNo).slice(0, 16)}, ${String(studentNo).slice(0, 16)}, ${numericScore})`;
+      const { rows } = await sql`SELECT class_no AS "classNo", student_no AS "studentNo", MAX(score)::int AS score
+        FROM scores WHERE unit_slug = ${String(unit).slice(0, 32)}
+        GROUP BY class_no, student_no ORDER BY score DESC, MIN(created_at) ASC LIMIT 10`;
+      return res.status(201).json({ scores: rows });
+    }
+    if (req.method === 'GET') {
+      const unit = String(req.query.unit || '').slice(0, 32);
+      if (!unit) return res.status(400).json({ error: '缺少單元' });
+      const { rows } = await sql`SELECT class_no AS "classNo", student_no AS "studentNo", MAX(score)::int AS score
+        FROM scores WHERE unit_slug = ${unit}
+        GROUP BY class_no, student_no ORDER BY score DESC, MIN(created_at) ASC LIMIT 10`;
+      return res.status(200).json({ scores: rows });
+    }
+    res.setHeader('Allow', 'GET, POST');
+    return res.status(405).json({ error: '不支援的方法' });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: '排行榜服務暫時無法使用', scores: [] });
+  }
+}

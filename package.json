@@ -1,0 +1,14 @@
+{
+  "name": "2026math-game",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "五年級數學五單元闖關遊戲",
+  "scripts": {
+    "dev": "vercel dev",
+    "start": "vercel dev"
+  },
+  "dependencies": {
+    "@vercel/postgres": "^0.10.0"
+  }
+}
