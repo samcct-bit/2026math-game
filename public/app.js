@@ -260,6 +260,14 @@ function buildDivisionQuestion(mode, seed, variant) {
   return question(`division-choice-${variant}-${items}-${divisor}`, prompts[choiceVariant], answer, 'choice', numericChoices(answer, seed, 2), choiceVariant === 2 ? '最後不足一車的人也需要一輛車。' : '先判斷題目問的是商、餘數，還是需要的完整組數。');
 }
 
+function measured(value, unit) {
+  return `${Number(value).toLocaleString()} ${unit}`;
+}
+
+function measuredChoices(values, unit) {
+  return values.map((value) => measured(value, unit));
+}
+
 function buildKilometerQuestion(mode, seed, variant) {
   const km = rand(seed, 1, 9), meters = rand(seed >> 3, 40, 950), totalMeters = km * 1000 + meters;
   if (mode === 'compare') {
@@ -277,28 +285,34 @@ function buildKilometerQuestion(mode, seed, variant) {
     return question(`route-left-${variant}-${first}-${second}`, `健走路線全長 ${first} 公尺，已走 ${second} 公尺，還剩幾公尺？`, first - second, 'fill', [], '全長扣掉已經走過的距離。');
   }
   const choiceVariant = variant % 7;
-  if (choiceVariant === 0) return question(`bus-convert-${variant}-${km}-${meters}`, `校車到博物館的路程是 ${km} 公里 ${meters} 公尺，換成公尺是多少？`, totalMeters, 'choice', numericChoices(totalMeters, seed, 100), '先把公里換成公尺，再加上原有的公尺。');
+  if (choiceVariant === 0) {
+    const answer = measured(totalMeters, '公尺');
+    return question(`bus-convert-${variant}-${km}-${meters}`, `校車到博物館的路程是 ${km} 公里 ${meters} 公尺，換成公尺是多少？`, answer, 'choice', measuredChoices(numericChoices(totalMeters, seed, 100), '公尺'), '先把公里換成公尺，再加上原有的公尺。');
+  }
   if (choiceVariant === 1) {
-    const secondLeg = rand(seed >> 5, 100, 900), answer = totalMeters + secondLeg;
-    return question(`trail-total-${variant}-${totalMeters}-${secondLeg}`, `步道第一段長 ${km} 公里 ${meters} 公尺，第二段長 ${secondLeg} 公尺，全程幾公尺？`, answer, 'choice', numericChoices(answer, seed, 100), '兩段長度要先使用相同單位才能相加。');
+    const secondLeg = rand(seed >> 5, 100, 900), total = totalMeters + secondLeg;
+    return question(`trail-total-${variant}-${totalMeters}-${secondLeg}`, `步道第一段長 ${km} 公里 ${meters} 公尺，第二段長 ${secondLeg} 公尺，全程幾公尺？`, measured(total, '公尺'), 'choice', measuredChoices(numericChoices(total, seed, 100), '公尺'), '兩段長度要先使用相同單位才能相加。');
   }
   if (choiceVariant === 2) {
-    const walked = rand(seed >> 5, 100, Math.min(900, totalMeters - 1)), answer = totalMeters - walked;
-    return question(`bike-left-${variant}-${totalMeters}-${walked}`, `單車路線全長 ${totalMeters} 公尺，已騎 ${walked} 公尺，還剩多少公尺？`, answer, 'choice', numericChoices(answer, seed, 100), '題目問「還剩」，找出全長與已完成距離的關係。');
+    const walked = rand(seed >> 5, 100, Math.min(900, totalMeters - 1)), remaining = totalMeters - walked;
+    return question(`bike-left-${variant}-${totalMeters}-${walked}`, `單車路線全長 ${totalMeters} 公尺，已騎 ${walked} 公尺，還剩多少公尺？`, measured(remaining, '公尺'), 'choice', measuredChoices(numericChoices(remaining, seed, 100), '公尺'), '題目問「還剩」，找出全長與已完成距離的關係。');
   }
   if (choiceVariant === 3) {
-    const lap = rand(seed, 200, 800), laps = rand(seed >> 5, 3, 8), answer = lap * laps;
-    return question(`run-laps-${variant}-${lap}-${laps}`, `操場一圈 ${lap} 公尺，小哲跑了 ${laps} 圈，共跑幾公尺？`, answer, 'choice', numericChoices(answer, seed, lap), '每一圈一樣長，想想有幾個相同的距離。');
+    const lap = rand(seed, 200, 800), laps = rand(seed >> 5, 3, 8), total = lap * laps;
+    return question(`run-laps-${variant}-${lap}-${laps}`, `操場一圈 ${lap} 公尺，小哲跑了 ${laps} 圈，共跑幾公尺？`, measured(total, '公尺'), 'choice', measuredChoices(numericChoices(total, seed, lap), '公尺'), '每一圈一樣長，想想有幾個相同的距離。');
   }
-  if (choiceVariant === 4) return question(`equivalent-km-${variant}-${km}`, `下列哪一個長度和 ${km} 公里一樣長？`, km * 1000, 'choice', shuffle([km * 100, km * 1000, km * 10000, km * 100000], seed), '回想公里和公尺之間的倍率。');
+  if (choiceVariant === 4) {
+    const answer = measured(km * 1000, '公尺');
+    const choices = measuredChoices(shuffle([km * 100, km * 1000, km * 10000, km * 100000], seed), '公尺');
+    return question(`equivalent-km-${variant}-${km}`, `下列哪一個長度和 ${km} 公里一樣長？`, answer, 'choice', choices, '回想公里和公尺之間的倍率。');
+  }
   if (choiceVariant === 5) {
-    const metersOnly = rand(seed, 10, 99), answer = metersOnly * 100;
-    return question(`meter-cm-${variant}-${metersOnly}`, `教室走廊長 ${metersOnly} 公尺，換成公分是多少？`, answer, 'choice', numericChoices(answer, seed, 100), '先回想 1 公尺包含多少公分。');
+    const metersOnly = rand(seed, 10, 99), centimeters = metersOnly * 100;
+    return question(`meter-cm-${variant}-${metersOnly}`, `教室走廊長 ${metersOnly} 公尺，換成公分是多少？`, measured(centimeters, '公分'), 'choice', measuredChoices(numericChoices(centimeters, seed, 100), '公分'), '先回想 1 公尺包含多少公分。');
   }
-  const parts = rand(seed, 2, 6), partMeters = rand(seed >> 4, 200, 900), answer = parts * partMeters;
-  return question(`relay-distance-${variant}-${parts}-${partMeters}`, `接力賽每一棒跑 ${partMeters} 公尺，共有 ${parts} 棒，總距離是多少公尺？`, answer, 'choice', numericChoices(answer, seed, partMeters), '每一棒距離相同，可以找出共有幾個相同距離。');
+  const parts = rand(seed, 2, 6), partMeters = rand(seed >> 4, 200, 900), total = parts * partMeters;
+  return question(`relay-distance-${variant}-${parts}-${partMeters}`, `接力賽每一棒跑 ${partMeters} 公尺，共有 ${parts} 棒，總距離是多少公尺？`, measured(total, '公尺'), 'choice', measuredChoices(numericChoices(total, seed, partMeters), '公尺'), '每一棒距離相同，可以找出共有幾個相同距離。');
 }
-
 function buildQuestion(unit, mode, seed, variant) {
   if (unit.slug === 'large-numbers') return buildLargeNumberQuestion(mode, seed, variant);
   if (unit.slug === 'multiplication') return buildMultiplicationQuestion(mode, seed, variant);
