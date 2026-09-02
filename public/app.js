@@ -1,3 +1,6 @@
+import { renderMathTrain } from './math-train.js';
+import { renderMathTrainRoom } from './math-train-room.js';
+
 const UNITS = [
   { slug: 'large-numbers', no: 1, icon: '🏙️', title: '一億以內的數', summary: '位值、讀寫大數、大小比較與大數加減', accent: '#0f766e', bg: '#e6faf6' },
   { slug: 'multiplication', no: 2, icon: '🎁', title: '整數的乘法', summary: '四位數、二位數與三四位數乘法', accent: '#2563eb', bg: '#eaf2ff' },
@@ -340,6 +343,10 @@ function unitCard(unit) {
   return `<button class="unit-card" style="--unit-accent:${unit.accent};--unit-bg:${unit.bg}" data-unit="${unit.slug}"><span class="unit-icon" aria-hidden="true">${unit.icon}</span><div class="unit-number">${unit.no}</div><h3>${unit.title}</h3><p>${unit.summary}</p><span class="unit-cta">開始闖關 →</span></button>`;
 }
 
+function mathTrainCard() {
+  return `<button class="math-train-entry" type="button" data-math-train><span class="train-entry-icon" aria-hidden="true">🚂</span><span><strong>數學火車</strong><small>桌遊模式｜20 回合，排出最長的升序火車，最高 300 分</small></span><span class="unit-cta">開始遊戲 →</span></button>`;
+}
+
 function loginPanel(student) {
   if (student) {
     return `<div class="login-card logged-in-card"><div class="login-check">✓</div><p class="eyebrow">探險家報到完成</p><h2>${esc(studentLabel(student))}</h2><p>登入成功！直接從下方選擇一座關卡島，不需要再次輸入資料。</p><button class="secondary" id="changeStudent" type="button">更換學生</button></div>`;
@@ -352,6 +359,7 @@ function renderHome() {
   const student = state.student || getStudent();
   state.student = student;
   app.innerHTML = `<section class="hero"><div class="hero-copy"><div class="hero-orbit orbit-one">＋</div><div class="hero-orbit orbit-two">×</div><p class="eyebrow">四年級數學 × 闖關學習</p><h1>把生活中的數學，<br><span style="color:var(--teal)">玩成一場冒險。</span></h1><p>從校園園遊會、戶外教學到單車道，五座關卡島把數學放進熟悉的生活情境。</p><div class="notice">題型比例：選擇題最多、比大小次之、填空題最少。每題 20 分，答錯一次扣 5 分；最近三次挑戰不會遇到相同題目。</div></div>${loginPanel(student)}</section><section><div class="section-heading"><div><h2>選擇一座關卡島</h2><p>${student ? '你已登入，點選任一單元即可開始' : '完成報到後即可進入所有單元'}</p></div></div><div class="units-grid">${UNITS.map(unitCard).join('')}</div></section>`;
+  document.querySelector('.units-grid')?.insertAdjacentHTML('afterend', mathTrainCard());
   updatePill();
 
   $('#loginForm')?.addEventListener('submit', (event) => {
@@ -379,6 +387,15 @@ function renderHome() {
     state.student = state.student || getStudent();
     startGame(element.dataset.unit);
   }));
+
+  $('[data-math-train]')?.addEventListener('click', () => {
+    if (!state.student && !getStudent()) {
+      $('#loginForm input')?.focus();
+      return;
+    }
+    if (location.hash === '#math-train') route();
+    else location.hash = 'math-train';
+  });
 }
 
 async function leaderboard(unit, mount = '#leaderboard') {
@@ -583,6 +600,25 @@ function toggleMusic() {
 
 function route() {
   const slug = location.hash.slice(1);
+
+  if (slug === 'math-train-room') {
+    const student = state.student || getStudent();
+    if (student) {
+      state.student = student;
+      renderMathTrainRoom({ app, student, onHome: () => { location.hash = 'home'; } });
+      updatePill();
+      return;
+    }
+  }
+  if (slug === 'math-train') {
+    const student = state.student || getStudent();
+    if (student) {
+      state.student = student;
+      renderMathTrain({ app, student, onHome: () => { location.hash = 'home'; }, onRoom: () => { location.hash = 'math-train-room'; } });
+      updatePill();
+      return;
+    }
+  }
   if (slug.startsWith('unit/')) {
     const unit = UNITS.find((item) => item.slug === slug.slice(5));
     if (unit && (state.student || getStudent())) return startGame(unit.slug);

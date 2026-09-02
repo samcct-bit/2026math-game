@@ -6,9 +6,12 @@ async function ensureTable() {
     unit_slug VARCHAR(32) NOT NULL,
     class_no VARCHAR(16) NOT NULL,
     student_no VARCHAR(16) NOT NULL,
-    score INTEGER NOT NULL CHECK (score >= 0 AND score <= 240),
+    score INTEGER NOT NULL CHECK (score >= 0 AND score <= 300),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`;
+  // 舊版資料表原本限制最高 240 分；數學火車實體規則最高 300 分。
+  await sql`ALTER TABLE scores DROP CONSTRAINT IF EXISTS scores_score_check`;
+  await sql`ALTER TABLE scores ADD CONSTRAINT scores_score_check CHECK (score >= 0 AND score <= 300)`;
 }
 
 export default async function handler(req, res) {
@@ -22,7 +25,8 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       const { unit, classNo, studentNo, score } = req.body || {};
       const numericScore = Number(score);
-      if (!unit || !classNo || !studentNo || !Number.isInteger(numericScore) || numericScore < 0 || numericScore > 240) {
+      const maxScore = String(unit) === 'math-train' ? 300 : 240;
+      if (!unit || !classNo || !studentNo || !Number.isInteger(numericScore) || numericScore < 0 || numericScore > maxScore) {
         return res.status(400).json({ error: '資料格式不正確' });
       }
       await sql`INSERT INTO scores (unit_slug, class_no, student_no, score)
