@@ -12,6 +12,14 @@ const RECENT_ROUNDS = 3;
 const QUESTION_MODES = ['choice', 'choice', 'compare', 'choice', 'fill', 'choice', 'compare', 'choice', 'choice', 'compare', 'choice', 'fill'];
 const $ = (selector) => document.querySelector(selector);
 const app = $('#app');
+
+// 由固定根節點接收動態按鈕事件，避免重新渲染後事件遺失。
+app.addEventListener('click', (event) => {
+  const nextButton = event.target.closest?.('#nextButton');
+  if (!nextButton) return;
+  event.preventDefault();
+  nextQuestion();
+});
 const state = { student: null, unit: null, questions: [], index: 0, score: 0, questionPoints: POINTS, wrongAttempts: 0, answered: false };
 
 let audioContext = null;
@@ -400,7 +408,7 @@ function renderGame() {
     gradeAnswer($('#answer').value);
   });
   document.querySelectorAll('[data-answer]').forEach((button) => button.addEventListener('click', () => gradeAnswer(button.dataset.answer, button)));
-  $('#nextButton').addEventListener('click', nextQuestion);
+
   $('#quitBtn').addEventListener('click', renderHome);
   $('#answer')?.focus();
 }
@@ -418,7 +426,10 @@ function finishCurrentQuestion(item, selectedButton = null) {
   if (input) input.disabled = true;
   const formButton = $('#answerForm button');
   if (formButton) formButton.hidden = true;
-  $('#nextButton').hidden = false;
+  const nextButton = $('#nextButton');
+  nextButton.hidden = false;
+  nextButton.disabled = false;
+  nextButton.removeAttribute('aria-disabled');
 }
 
 function gradeAnswer(raw, selectedButton = null) {
