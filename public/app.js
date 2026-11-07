@@ -1,12 +1,14 @@
 import { renderMathTrain } from './math-train.js';
 import { renderMathTrainRoom } from './math-train-room.js';
+import { buildTriangleRound, normalizeTriangleAnswer } from './triangle-questions.js';
 
 const UNITS = [
   { slug: 'large-numbers', no: 1, icon: '🏙️', title: '一億以內的數', summary: '位值、讀寫大數、大小比較與大數加減', accent: '#0f766e', bg: '#e6faf6' },
   { slug: 'multiplication', no: 2, icon: '🎁', title: '整數的乘法', summary: '四位數、二位數與三四位數乘法', accent: '#2563eb', bg: '#eaf2ff' },
   { slug: 'angles', no: 3, icon: '🧭', title: '角度', summary: '量角器讀寫、角的分類與旋轉角', accent: '#7c3aed', bg: '#f3eaff' },
   { slug: 'division', no: 4, icon: '🧺', title: '整數的除法', summary: '估商、二位數除法與餘數驗算', accent: '#ea580c', bg: '#fff0e5' },
-  { slug: 'kilometers', no: 5, icon: '🚲', title: '公里', summary: '公里、公尺、公分換算與長度計算', accent: '#d97706', bg: '#fff5dc' }
+  { slug: 'kilometers', no: 5, icon: '🚲', title: '公里', summary: '公里、公尺、公分換算與長度計算', accent: '#d97706', bg: '#fff5dc' },
+  { slug: 'triangles', no: 6, icon: '🔺', title: '認識三角形', summary: '扣條圍合、依邊和角分類、比較三角形', accent: '#be4b5d', bg: '#fff0f1' }
 ];
 
 const TOTAL = 12;
@@ -347,19 +349,19 @@ function mathTrainCard() {
   return `<button class="math-train-entry" type="button" data-math-train><span class="train-entry-icon" aria-hidden="true">🚂</span><span><strong>數學火車</strong><small>桌遊模式｜20 回合，排出最長的升序火車，最高 300 分</small></span><span class="unit-cta">開始遊戲 →</span></button>`;
 }
 
-function loginPanel(student) {
+function loginPanel(student, pendingUnit) {
   if (student) {
     return `<div class="login-card logged-in-card"><div class="login-check">✓</div><p class="eyebrow">探險家報到完成</p><h2>${esc(studentLabel(student))}</h2><p>登入成功！直接從下方選擇一座關卡島，不需要再次輸入資料。</p><button class="secondary" id="changeStudent" type="button">更換學生</button></div>`;
   }
-  return `<form class="login-card" id="loginForm"><h2>先報到，再出發</h2><p>只需要班級與座號，不必註冊帳號。</p><div class="field-row"><label>班級<input name="classNo" maxlength="8" required placeholder="例：四年一班或 401" /></label><label>座號<input name="studentNo" inputmode="numeric" maxlength="3" required placeholder="例：12" /></label></div><button class="primary" type="submit">登入並進入遊戲</button></form>`;
+  return `<form class="login-card" id="loginForm"><h2>先報到，再出發</h2><p>${pendingUnit ? '完成報到後，會直接開始「認識三角形」挑戰。' : '只需要班級與座號，不必註冊帳號。'}</p><div class="field-row"><label>班級<input name="classNo" maxlength="8" required placeholder="例：四年一班或 401" /></label><label>座號<input name="studentNo" inputmode="numeric" maxlength="3" required placeholder="例：12" /></label></div><button class="primary" type="submit">登入並進入遊戲</button></form>`;
 }
 
-function renderHome() {
+function renderHome(pendingUnit = null) {
   state.unit = null;
   const student = state.student || getStudent();
   state.student = student;
-  app.innerHTML = `<section class="hero"><div class="hero-copy"><div class="hero-orbit orbit-one">＋</div><div class="hero-orbit orbit-two">×</div><p class="eyebrow">四年級數學 × 闖關學習</p><h1>把生活中的數學，<br><span style="color:var(--teal)">玩成一場冒險。</span></h1><p>從校園園遊會、戶外教學到單車道，五座關卡島把數學放進熟悉的生活情境。</p><div class="notice">題型比例：選擇題最多、比大小次之、填空題最少。每題 20 分，答錯一次扣 5 分；最近三次挑戰不會遇到相同題目。</div></div>${loginPanel(student)}</section><section><div class="section-heading"><div><h2>選擇一座關卡島</h2><p>${student ? '你已登入，點選任一單元即可開始' : '完成報到後即可進入所有單元'}</p></div></div><div class="units-grid">${UNITS.map(unitCard).join('')}</div></section>`;
-  document.querySelector('.units-grid')?.insertAdjacentHTML('afterend', mathTrainCard());
+  app.innerHTML = `<section class="hero"><div class="hero-copy"><div class="hero-orbit orbit-one">＋</div><div class="hero-orbit orbit-two">×</div><p class="eyebrow">四年級數學 × 闖關學習</p><h1>把生活中的數學，<br><span style="color:var(--teal)">玩成一場冒險。</span></h1><p>從校園園遊會、戶外教學到單車道，六座關卡島把數學放進熟悉的生活情境。</p><div class="notice">題型比例：選擇題最多、比大小次之、填空題最少。每題 20 分，答錯一次扣 5 分；最近三次挑戰不會遇到相同題目。</div></div>${loginPanel(student, pendingUnit)}</section><section><div class="section-heading"><div><h2>選擇一座關卡島</h2><p>${student ? '你已登入，點選任一單元即可開始' : '完成報到後即可進入所有單元'}</p></div></div><div class="units-grid">${UNITS.map(unitCard).join('')}</div></section>`;
+  document.querySelector('.units-grid')?.insertAdjacentHTML('afterend', `<a class="triangle-entry" href="/triangle.html"><span class="triangle-entry-icon">△</span><span><strong>第六單元扣條工作台</strong><small>先動手拼扣條、觀察邊和角，再挑戰三角形關卡島。</small></span><span class="triangle-entry-cta">開始探索 →</span></a>` + mathTrainCard());
   updatePill();
 
   $('#loginForm')?.addEventListener('submit', (event) => {
@@ -370,7 +372,8 @@ function renderHome() {
     if (!classNo || !studentNo) return;
     setStudent({ classNo, studentNo });
     if (sessionStorage.getItem('musicPreference') === null) startMusic();
-    renderHome();
+    if (pendingUnit) route();
+    else renderHome();
   });
 
   $('#changeStudent')?.addEventListener('click', () => {
@@ -380,6 +383,11 @@ function renderHome() {
   });
 
   document.querySelectorAll('[data-unit]').forEach((element) => element.addEventListener('click', () => {
+    if (element.dataset.unit === 'triangles') {
+      if (location.hash === '#unit/triangles') route();
+      else location.hash = 'unit/triangles';
+      return;
+    }
     if (!state.student && !getStudent()) {
       $('#loginForm input')?.focus();
       return;
@@ -387,6 +395,8 @@ function renderHome() {
     state.student = state.student || getStudent();
     startGame(element.dataset.unit);
   }));
+
+  if (pendingUnit && !student) $('#loginForm input')?.focus();
 
   $('[data-math-train]')?.addEventListener('click', () => {
     if (!state.student && !getStudent()) {
@@ -406,13 +416,18 @@ async function leaderboard(unit, mount = '#leaderboard') {
     const response = await fetch(`/api/scores?unit=${encodeURIComponent(unit.slug)}`);
     if (response.ok) rows = (await response.json()).scores || [];
   } catch {}
-  if (!rows.length) rows = JSON.parse(sessionStorage.getItem(`scores:${unit.slug}`) || '[]');
+  if (!rows.length && unit.slug !== 'triangles') rows = JSON.parse(sessionStorage.getItem(`scores:${unit.slug}`) || '[]');
   node.innerHTML = `<h2>🏆 前 10 名</h2><p>${unit.title}｜最高分排行榜</p>${rows.length ? `<ol class="rank-list">${rows.slice(0, 10).map((entry, index) => `<li><span class="rank">${index + 1}</span><span>${esc(entry.classNo)}・${esc(entry.studentNo)} 號</span><span class="rank-score">${entry.score} 分</span></li>`).join('')}</ol>` : '<p>目前還沒有成績，成為第一位登榜者吧！</p>'}`;
 }
 
 function startGame(slug) {
   state.unit = UNITS.find((unit) => unit.slug === slug);
-  state.questions = buildQuestions(state.unit);
+  state.student = state.student || getStudent();
+  state.questions = slug === 'triangles'
+    ? buildTriangleRound(new Set(getRecent(slug).flat()))
+    : buildQuestions(state.unit);
+  state.attempts = state.questions.map(() => []);
+  state.finishing = false;
   remember(state.unit.slug, state.questions.map((item) => item.id));
   state.index = 0;
   state.score = 0;
@@ -421,9 +436,28 @@ function startGame(slug) {
   state.answered = false;
   renderGame();
 }
+function triangleDiagram(sides) {
+  if (!sides) return '';
+  const [left, right, base] = [...sides].sort((a, b) => a - b);
+  const offset = (left ** 2 + base ** 2 - right ** 2) / (2 * base);
+  const altitude = Math.sqrt(left ** 2 - offset ** 2);
+  const scale = Math.min(210 / base, 104 / altitude);
+  const start = (320 - base * scale) / 2;
+  const points = [[start, 139], [start + base * scale, 139], [start + offset * scale, 139 - altitude * scale]];
+  const labels = [base, right, left];
+  return `<svg class="triangle-question-figure" viewBox="0 0 320 174" role="img" aria-label="三角形的三邊長 ${sides.join('、')} 公分">
+    <polygon points="${points.map(point => point.join(',')).join(' ')}" fill="#fff5e8" stroke="#984d59" stroke-width="4" stroke-linejoin="round"/>
+    ${points.map(([x, y], i) => {
+      const [nextX, nextY] = points[(i + 1) % 3];
+      const edge = labels[i] * scale;
+      return `<text x="${(x + nextX) / 2 - (nextY - y) * 24 / edge}" y="${(y + nextY) / 2 + (nextX - x) * 24 / edge}" text-anchor="middle" dominant-baseline="middle">${labels[i]} 公分</text>`;
+    }).join('')}
+  </svg>`;
+}
+
 function answerMarkup(item) {
   if (item.type === 'fill') {
-    return `<form class="answer-form" id="answerForm"><input id="answer" autocomplete="off" aria-label="答案" required placeholder="輸入答案" /><button class="primary" type="submit">送出答案</button></form>`;
+    return `<form class="answer-form" id="answerForm"><input id="answer" ${state.unit.slug === 'triangles' ? 'inputmode="numeric" maxlength="32"' : ''} autocomplete="off" aria-label="答案" required placeholder="輸入答案" /><button class="primary" type="submit">送出答案</button></form>`;
   }
   return `<div class="choice-grid ${item.type === 'compare' ? 'compare-grid' : ''}" id="choiceGrid">${item.choices.map((choice) => `<button class="choice-button" type="button" data-answer="${esc(choice)}">${esc(choice)}</button>`).join('')}</div>`;
 }
@@ -431,8 +465,8 @@ function answerMarkup(item) {
 function renderGame() {
   const unit = state.unit;
   const item = state.questions[state.index];
-  const typeLabel = item.type === 'choice' ? '生活情境選擇題' : item.type === 'compare' ? '比大小挑戰' : '短答填空題';
-  app.innerHTML = `<div class="game-layout" style="--unit-accent:${unit.accent}"><section class="game-card"><div class="game-head"><div><p class="eyebrow">${unit.icon} 單元 ${unit.no}｜${unit.title}</p><h1>第 ${state.index + 1} 題</h1></div><div class="progress"><span><strong id="totalScore">${state.score}</strong> / 240 分</span><div class="progress-bar"><i style="width:${(state.index / TOTAL) * 100}%"></i></div></div></div><div class="question-meta"><span>${typeLabel}</span><span class="score-chip">本題 <strong id="questionValue">${state.questionPoints}</strong> 分</span><span class="penalty-note">答錯一次 −5 分</span></div><p class="question">${item.prompt}</p>${answerMarkup(item)}<p class="feedback" id="feedback" aria-live="polite"></p><div class="game-actions"><button class="primary next-button" id="nextButton" type="button" hidden>${state.index === TOTAL - 1 ? '查看成績' : '下一題'}</button><button class="secondary" id="quitBtn" type="button">回到單元首頁</button></div></section><aside class="leaderboard" id="leaderboard"><p>載入排行榜中…</p></aside></div>`;
+  const typeLabel = item.type === 'choice' ? (unit.slug === 'triangles' ? '三角形選擇題' : '生活情境選擇題') : item.type === 'compare' ? '比大小挑戰' : '短答填空題';
+  app.innerHTML = `<div class="game-layout" style="--unit-accent:${unit.accent}"><section class="game-card"><div class="game-head"><div><p class="eyebrow">${unit.icon} 單元 ${unit.no}｜${unit.title}</p><h1>第 ${state.index + 1} 題${unit.slug === 'triangles' ? `<small class="question-count">／ ${TOTAL} 題</small>` : ''}</h1></div><div class="progress"><span><strong id="totalScore">${state.score}</strong> / 240 分</span><div class="progress-bar"><i style="width:${(state.index / TOTAL) * 100}%"></i></div></div></div><div class="question-meta"><span>${typeLabel}</span><span class="score-chip">本題 <strong id="questionValue">${state.questionPoints}</strong> 分</span><span class="penalty-note">答錯一次 −5 分</span></div><p class="question">${item.prompt}</p>${triangleDiagram(item.diagram)}${answerMarkup(item)}<p class="feedback" id="feedback" aria-live="polite"></p><div class="game-actions"><button class="primary next-button" id="nextButton" type="button" hidden>${state.index === TOTAL - 1 ? '查看成績' : '下一題'}</button><button class="secondary" id="quitBtn" type="button">回到單元首頁</button></div></section><aside class="leaderboard" id="leaderboard"><p>載入排行榜中…</p></aside></div>`;
   leaderboard(unit);
   $('#answerForm')?.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -440,7 +474,7 @@ function renderGame() {
   });
   document.querySelectorAll('[data-answer]').forEach((button) => button.addEventListener('click', () => gradeAnswer(button.dataset.answer, button)));
 
-  $('#quitBtn').addEventListener('click', renderHome);
+  $('#quitBtn').addEventListener('click', goHome);
   $('#answer')?.focus();
 }
 function normalize(value) {
@@ -466,7 +500,13 @@ function finishCurrentQuestion(item, selectedButton = null) {
 function gradeAnswer(raw, selectedButton = null) {
   if (state.answered) return;
   const item = state.questions[state.index];
-  const correct = normalize(raw) === normalize(item.answer);
+  const isTriangle = state.unit.slug === 'triangles';
+  const normalizeAnswer = isTriangle ? normalizeTriangleAnswer : normalize;
+  if (isTriangle) {
+    if (!normalizeAnswer(raw)) return;
+    state.attempts[state.index].push(raw);
+  }
+  const correct = normalizeAnswer(raw) === normalizeAnswer(item.answer);
   const feedback = $('#feedback');
 
   if (correct) {
@@ -530,22 +570,40 @@ function mergeLocalScore(unit, score) {
   return top;
 }
 
+function goHome() {
+  if (!location.hash || location.hash === '#home') renderHome();
+  else location.hash = 'home';
+}
+
 async function finishGame() {
-  const unit = state.unit;
+  if (state.finishing) return;
+  state.finishing = true;
+  const { unit, questions, student, score, attempts } = state;
+  const isTriangle = unit.slug === 'triangles';
+  const submission = { unit: unit.slug, classNo: student.classNo, studentNo: student.studentNo };
+  if (isTriangle) submission.answers = questions.map((item, index) => ({ id: item.id, attempts: attempts[index] }));
+  else submission.score = score;
+  const nextButton = $('#nextButton');
+  nextButton.disabled = true;
   let rows = [];
   try {
     const response = await fetch('/api/scores', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ unit: unit.slug, classNo: state.student.classNo, studentNo: state.student.studentNo, score: state.score })
+      body: JSON.stringify(submission)
     });
     if (response.ok) rows = (await response.json()).scores || [];
   } catch {}
-  if (!rows.length) rows = mergeLocalScore(unit, state.score);
+  if (!nextButton.isConnected || state.unit !== unit || state.questions !== questions) return;
+  if (!rows.length && !isTriangle) rows = mergeLocalScore(unit, score);
 
-  app.innerHTML = `<div class="game-layout"><section class="game-card result"><div class="result-burst">✦</div><p class="eyebrow">${unit.icon} ${unit.title} 闖關完成</p><h1>太棒了！</h1><div class="result-score">${state.score}<small> / 240 分</small></div><p>${state.score === 240 ? '全部答對！你是生活數學探險王！' : '每次題目都會變化，再挑戰一次刷新最高分吧！'}</p><div class="result-actions"><button class="primary" id="retry">再玩一次</button><button class="secondary" id="home">選擇其他單元</button></div></section><aside class="leaderboard" id="leaderboard"></aside></div>`;
+  app.innerHTML = `<div class="game-layout"><section class="game-card result"><div class="result-burst">✦</div><p class="eyebrow">${unit.icon} ${unit.title} 闖關完成</p><h1>太棒了！</h1><div class="result-score">${score}<small> / 240 分</small></div><p>${score === 240 ? '全部答對！你是生活數學探險王！' : '每次題目都會變化，再挑戰一次刷新最高分吧！'}</p><div class="result-actions"><button class="primary" id="retry">再玩一次</button><button class="secondary" id="home">選擇其他單元</button></div></section><aside class="leaderboard" id="leaderboard"></aside></div>`;
   $('#retry').onclick = () => startGame(unit.slug);
-  $('#home').onclick = renderHome;
+  $('#home').onclick = goHome;
+  if (isTriangle && !rows.length) {
+    $('#leaderboard').innerHTML = '<h2>🏆 前 10 名</h2><p>目前無法取得排行榜成績。</p>';
+    return;
+  }
   $('#leaderboard').innerHTML = `<h2>🏆 前 10 名</h2><p>${unit.title}｜最高分排行榜</p><ol class="rank-list">${rows.map((entry, index) => `<li><span class="rank">${index + 1}</span><span>${esc(entry.classNo)}・${esc(entry.studentNo)} 號</span><span class="rank-score">${entry.score} 分</span></li>`).join('')}</ol>`;
 }
 
@@ -622,6 +680,7 @@ function route() {
   if (slug.startsWith('unit/')) {
     const unit = UNITS.find((item) => item.slug === slug.slice(5));
     if (unit && (state.student || getStudent())) return startGame(unit.slug);
+    if (unit?.slug === 'triangles') return renderHome(unit);
   }
   renderHome();
 }

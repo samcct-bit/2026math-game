@@ -4,7 +4,8 @@ const UNITS = [
   { slug: 'multiplication', icon: '🎁', title: '整數的乘法' },
   { slug: 'angles', icon: '🧭', title: '角度' },
   { slug: 'division', icon: '🧺', title: '整數的除法' },
-  { slug: 'kilometers', icon: '🚲', title: '公里' }
+  { slug: 'kilometers', icon: '🚲', title: '公里' },
+  { slug: 'triangles', icon: '🔺', title: '認識三角形' }
 ];
 
 const app = document.querySelector('#app');
@@ -16,7 +17,7 @@ function esc(value) {
 }
 
 function rankingMarkup(rows) {
-  if (!rows.length) {
+  if (!rows.length && unit.slug !== 'triangles') {
     return '<div class="rank-empty"><span aria-hidden="true">🏆</span><p>目前還沒有挑戰數據，成為第一位登榜者吧！</p></div>';
   }
   return '<ol class="rank-list">' + rows.slice(0, 10).map((entry, index) => '<li><span class="rank">' + (index + 1) + '</span><span>' + esc(entry.classNo) + '・' + esc(entry.studentNo) + ' 號</span><span class="rank-score">' + entry.score + ' 分</span></li>').join('') + '</ol>';
@@ -64,7 +65,7 @@ async function loadRanking(section, slug) {
     const response = await fetch('/api/scores?unit=' + encodeURIComponent(unit.slug));
     if (response.ok) rows = (await response.json()).scores || [];
   } catch {}
-  if (!rows.length) {
+  if (!rows.length && unit.slug !== 'triangles') {
     try { rows = JSON.parse(sessionStorage.getItem('scores:' + unit.slug) || '[]'); } catch { rows = []; }
   }
   if (currentRequest !== requestId || !section.isConnected) return;
@@ -88,7 +89,7 @@ function addHeroStats() {
   if (!hero || hero.querySelector('.hero-stat-strip')) return;
   const stats = document.createElement('div');
   stats.className = 'hero-stat-strip';
-  stats.innerHTML = '<div><strong>5</strong><span>座關卡島</span></div><div><strong>12</strong><span>題完成一局</span></div><div><strong>3</strong><span>次挑戰不重複</span></div>';
+  stats.innerHTML = '<div><strong>' + UNITS.length + '</strong><span>座關卡島</span></div><div><strong>12</strong><span>題完成一局</span></div><div><strong>3</strong><span>次挑戰不重複</span></div>';
   hero.append(stats);
 }
 

@@ -1,4 +1,5 @@
 import { sql } from '@vercel/postgres';
+import { scoreTriangleRound } from '../public/triangle-questions.js';
 
 async function ensureTable() {
   await sql`CREATE TABLE IF NOT EXISTS scores (
@@ -23,16 +24,17 @@ export default async function handler(req, res) {
   try {
     await ensureTable();
     if (req.method === 'POST') {
-      const { unit, classNo, studentNo, score } = req.body || {};
-      const numericScore = Number(score);
-      const maxScore = String(unit) === 'math-train' ? 300 : 240;
-      if (!unit || !classNo || !studentNo || !Number.isInteger(numericScore) || numericScore < 0 || numericScore > maxScore) {
+      const { unit, classNo, studentNo, score, answers } = req.body || {};
+      const unitSlug = String(unit || '').slice(0, 32);
+      const numericScore = unitSlug === 'triangles' ? scoreTriangleRound(answers) : Number(score);
+      const maxScore = unitSlug === 'math-train' ? 300 : 240;
+      if (!unitSlug || !classNo || !studentNo || !Number.isInteger(numericScore) || numericScore < 0 || numericScore > maxScore) {
         return res.status(400).json({ error: '資料格式不正確' });
       }
       await sql`INSERT INTO scores (unit_slug, class_no, student_no, score)
-        VALUES (${String(unit).slice(0, 32)}, ${String(classNo).slice(0, 16)}, ${String(studentNo).slice(0, 16)}, ${numericScore})`;
+        VALUES (${unitSlug}, ${String(classNo).slice(0, 16)}, ${String(studentNo).slice(0, 16)}, ${numericScore})`;
       const { rows } = await sql`SELECT class_no AS "classNo", student_no AS "studentNo", MAX(score)::int AS score
-        FROM scores WHERE unit_slug = ${String(unit).slice(0, 32)}
+        FROM scores WHERE unit_slug = ${unitSlug}
         GROUP BY class_no, student_no ORDER BY score DESC, MIN(created_at) ASC LIMIT 10`;
       return res.status(201).json({ scores: rows });
     }
