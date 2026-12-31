@@ -35,3 +35,23 @@ for(const slug of slugs){
   });
 }
 test('小數正規化',()=>{assert.equal(normalizeNewAnswer('２．５０'),'2.5');assert.equal(normalizeNewAnswer('0.50'),normalizeNewAnswer('.5'));});
+
+test('統計圖省略符號：0 與第一個非零刻度分離、整幅雙波浪、一般長條圖不使用',()=>{
+  for(const slot of [3,4,5,9,10,11]){
+    const q=questionById('statistics:'+slot+':123');
+    const markup=chartMarkup(q.chart);
+    assert.match(markup,/viewBox="0 0 560 354"/);
+    assert.match(markup,/data-axis-break="true"/);
+    assert.equal((markup.match(/stroke="#713f12" stroke-width="3.5"/g)||[]).length,2);
+    assert.match(markup,/data-zero-baseline="true"[^>]*y="307"/);
+    assert.match(markup,/M50 273q/);
+    assert.match(markup,/M50 286q/);
+    assert.match(markup,/M58 36V263M58 297V302H538/);
+    assert.match(markup,new RegExp('y="263" text-anchor="end">'+q.chart.min+'</text>'));
+  }
+  for(const slot of [0,1,2,6,7]){
+    const q=questionById('statistics:'+slot+':123');
+    assert.doesNotMatch(chartMarkup(q.chart),/data-axis-break/);
+  }
+  assert.match(chartMarkup(questionById('review-two:9:123').chart),/data-axis-break="true"/);
+});
