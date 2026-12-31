@@ -1,5 +1,7 @@
 import { sql } from '@vercel/postgres';
 import { scoreTriangleRound } from '../public/triangle-questions.js';
+import { scoreFractionRound } from '../public/fraction-round.js';
+import { NEW_UNITS, scoreNewRound } from '../public/grade4-questions.js';
 
 async function ensureTable() {
   await sql`CREATE TABLE IF NOT EXISTS scores (
@@ -26,7 +28,9 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       const { unit, classNo, studentNo, score, answers } = req.body || {};
       const unitSlug = String(unit || '').slice(0, 32);
-      const numericScore = unitSlug === 'triangles' ? scoreTriangleRound(answers) : Number(score);
+      const numericScore = unitSlug === 'triangles' ? scoreTriangleRound(answers)
+        : unitSlug === 'fractions' ? (scoreNewRound(unitSlug, answers) ?? scoreFractionRound(answers))
+        : NEW_UNITS.some(u=>u.slug===unitSlug) ? scoreNewRound(unitSlug, answers) : Number(score);
       const maxScore = unitSlug === 'math-train' ? 300 : 240;
       if (!unitSlug || !classNo || !studentNo || !Number.isInteger(numericScore) || numericScore < 0 || numericScore > maxScore) {
         return res.status(400).json({ error: '資料格式不正確' });

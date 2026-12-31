@@ -1,3 +1,5 @@
+import { areCongruent, congruenceCases } from './triangle-congruence.js';
+
 const SIDE_TYPES = ['正三角形', '等腰三角形（恰有兩邊等長）', '三邊都不等長的三角形'];
 const ANGLE_TYPES = ['銳角三角形', '直角三角形', '鈍角三角形'];
 const SIDE_SETS = [
@@ -106,8 +108,26 @@ const banks = templates.map((build, slot) =>
   Array.from({ length: 10 }, (_, variant) => ({ ...build(variant), id: 'triangle-v1-' + slot + '-' + variant }))
 );
 
+const congruenceBank = congruenceCases.map((item, variant) => {
+  const choices = [
+    '全等，三組對應邊都一樣長',
+    '全等，只要有一組對應邊一樣長',
+    '不全等，至少有一組對應邊長不同',
+    '不全等，因為方向不同'
+  ];
+  return {
+    ...choice('觀察三角形甲和乙。它們全等嗎？選出正確的判斷和理由。',
+      choices[areCongruent(item) ? 0 : 2], choices,
+      '先比較三組對應邊的長度，再想想旋轉或翻面後能不能完全重合。'),
+    id: 'triangle-congruence-v1-' + variant,
+    congruence: item
+  };
+});
+const CONGRUENCE_SLOT = 8;
+
 export function buildTriangleRound(recent) {
-  return banks.map(bank => {
+  return banks.map((legacyBank, slot) => {
+    const bank = slot === CONGRUENCE_SLOT ? congruenceBank : legacyBank;
     const available = bank.filter(item => !recent.has(item.id));
     const item = available[Math.floor(Math.random() * available.length)];
     if (!item.choices) return item;
@@ -129,7 +149,8 @@ export function scoreTriangleRound(records) {
   if (!Array.isArray(records) || records.length !== banks.length) return null;
   let score = 0;
   for (const [slot, record] of records.entries()) {
-    const item = banks[slot].find(question => question.id === record?.id);
+    const item = banks[slot].find(question => question.id === record?.id)
+      || (slot === CONGRUENCE_SLOT ? congruenceBank.find(question => question.id === record?.id) : null);
     const attempts = record?.attempts;
     if (!item || !Array.isArray(attempts) || attempts.length < 1 || attempts.length > 4
       || attempts.some(answer => typeof answer !== 'string' || !answer.trim() || answer.length > 64)) return null;

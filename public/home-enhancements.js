@@ -1,3 +1,4 @@
+import { NEW_UNITS } from './grade4-questions.js';
 
 const UNITS = [
   { slug: 'large-numbers', icon: '🏙️', title: '一億以內的數' },
@@ -5,7 +6,13 @@ const UNITS = [
   { slug: 'angles', icon: '🧭', title: '角度' },
   { slug: 'division', icon: '🧺', title: '整數的除法' },
   { slug: 'kilometers', icon: '🚲', title: '公里' },
-  { slug: 'triangles', icon: '🔺', title: '認識三角形' }
+  NEW_UNITS.find(u=>u.slug==='review-one'),
+  { slug: 'triangles', icon: '🔺', title: '認識三角形' },
+  NEW_UNITS.find(u=>u.slug==='decimals'),
+  NEW_UNITS.find(u=>u.slug==='operations'),
+  { slug: 'fractions', icon: '🍕', title: '分數' },
+  NEW_UNITS.find(u=>u.slug==='statistics'),
+  NEW_UNITS.find(u=>u.slug==='review-two')
 ];
 
 const app = document.querySelector('#app');
@@ -17,7 +24,7 @@ function esc(value) {
 }
 
 function rankingMarkup(rows) {
-  if (!rows.length && unit.slug !== 'triangles') {
+  if (!rows.length) {
     return '<div class="rank-empty"><span aria-hidden="true">🏆</span><p>目前還沒有挑戰數據，成為第一位登榜者吧！</p></div>';
   }
   return '<ol class="rank-list">' + rows.slice(0, 10).map((entry, index) => '<li><span class="rank">' + (index + 1) + '</span><span>' + esc(entry.classNo) + '・' + esc(entry.studentNo) + ' 號</span><span class="rank-score">' + entry.score + ' 分</span></li>').join('') + '</ol>';
@@ -31,10 +38,10 @@ function createRankingPanel() {
   const tabs = section.querySelector('.rank-tabs');
   UNITS.forEach((unit, index) => {
     const button = document.createElement('button');
-    button.className = 'rank-tab' + (index === 0 ? ' active' : '');
+    button.className = 'rank-tab' + (unit.slug === activeSlug ? ' active' : '');
     button.type = 'button';
     button.role = 'tab';
-    button.setAttribute('aria-selected', String(index === 0));
+    button.setAttribute('aria-selected', String(unit.slug === activeSlug));
     button.dataset.rankUnit = unit.slug;
     button.innerHTML = '<span aria-hidden="true">' + unit.icon + '</span>' + unit.title;
     button.addEventListener('click', () => {
@@ -65,7 +72,7 @@ async function loadRanking(section, slug) {
     const response = await fetch('/api/scores?unit=' + encodeURIComponent(unit.slug));
     if (response.ok) rows = (await response.json()).scores || [];
   } catch {}
-  if (!rows.length && unit.slug !== 'triangles') {
+  if (!rows.length && !['triangles', 'fractions', ...NEW_UNITS.map(u=>u.slug)].includes(unit.slug)) {
     try { rows = JSON.parse(sessionStorage.getItem('scores:' + unit.slug) || '[]'); } catch { rows = []; }
   }
   if (currentRequest !== requestId || !section.isConnected) return;

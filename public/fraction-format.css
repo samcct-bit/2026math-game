@@ -1,0 +1,6 @@
+.f-number { display:inline-block; white-space:nowrap; font-variant-numeric:tabular-nums; margin:0 .12em; }
+.f-stack { display:inline-grid; vertical-align:middle; font-size:.88em; text-align:center; line-height:1.14; margin:.14em .08em; }
+.f-stack > span { padding:.08em .14em; }
+.f-stack > span:first-child { border-bottom:.09em solid; }
+.triangle-entry.fraction-entry { background:#fff3dd; color:#733f24; border-color:#f0dec1; }
+.fraction-entry .triangle-entry-icon { background:#bc6038; color:white; }

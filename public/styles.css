@@ -191,3 +191,18 @@ body::after { width:260px; height:180px; right:-70px; top:95px; background:radia
   border-radius:16px; background:#fff7f5;
 }
 .triangle-question-figure text { fill:#563641; font-size:14px; font-weight:700; }
+
+/* 四上新增單元：同一張卡片版型、圖表用固定尺寸縮放。 */
+.unit-card.review-card .unit-number{font-size:1.3rem;line-height:1.5}
+.stats-figure{margin:0 auto 20px;padding:14px 16px 10px;border:1px solid #dce7e7;border-radius:16px;background:#fff;color:#173744;max-width:660px}
+.stats-figure figcaption{text-align:center;font-size:clamp(1rem,2.5vw,1.3rem);font-weight:900;margin-bottom:7px}
+.stats-figure svg{width:100%;height:auto;display:block;font-size:15px;fill:#263a43;font-weight:700}
+.stats-legend{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-weight:700;font-size:.95rem}
+.stats-legend span{display:inline-flex;align-items:center;gap:6px}
+.stats-legend i{display:inline-block;width:24px;height:16px;border-radius:2px;color:#fff;font-style:normal;font-size:11px;line-height:16px;text-align:center}
+.pictogram-legend{text-align:center;font-size:.95rem;margin:.3rem 0 1rem}
+.pictogram-row{display:flex;align-items:center;gap:12px;border-bottom:1px solid #dce7e7;padding:.5rem 0}
+.pictogram-row strong{min-width:3.5em}
+.pictogram-row span{display:flex;flex-wrap:wrap;gap:4px}
+.pictogram-row i{color:#177b8e;font-size:1.65rem;font-style:normal;line-height:1}
+@media(max-width:480px){.stats-figure{padding:10px 5px}.stats-figure svg{font-size:17px}}

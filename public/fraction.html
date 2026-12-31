@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>分數研究室｜數學闖關島</title>
+  <link rel="stylesheet" href="/triangle.css">
+  <link rel="stylesheet" href="/fraction-format.css">
+  <link rel="stylesheet" href="/fraction.css">
+  <link rel="stylesheet" href="/fraction-lab.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><span class="brand-icon">¾</span> 數學闖關島 <span class="brand-divider">/</span> <span class="brand-sub">分數研究室</span></a>
+    <a class="back" href="/">← 回到首頁</a>
+  </header>
+  <main>
+    <section class="intro">
+      <div>
+        <div class="eyebrow"><span></span> 四年級上學期 · 分數研究室</div>
+        <h1>一個披薩切成 4 等份，<br><em>5 片是幾個？</em></h1>
+        <p>從一小份開始，拼出比 1 大的分數。選一站動手試，再用 5 題生活任務檢查自己的想法。</p>
+        <strong id="summary"></strong>
+      </div>
+      <div class="hero-art">
+        <div class="art-circle"></div>
+        <svg viewBox="0 0 340 220" role="img" aria-label="一個完整披薩切成四等份，旁邊多了同樣大小的一片">
+          <defs>
+            <g id="slice" stroke-linejoin="round">
+              <path d="M0 0 V-90 A90 90 0 0 1 90 0Z" fill="#ed9c55" stroke="#5b422b" stroke-width="3"/>
+              <path d="M3 -3 V-77 A77 77 0 0 1 77 -3Z" fill="#ffda78"/>
+              <g fill="#cc5138"><circle cx="24" cy="-53" r="11"/><circle cx="57" cy="-24" r="10"/><circle cx="18" cy="-19" r="8"/></g>
+              <path fill="#467c56" d="M41 -38 Q38 -56 53 -49 Q52 -37 41 -38 M29 -12 Q35 -27 42 -14 Q38 -7 29 -12"/>
+            </g>
+          </defs>
+          <g transform="translate(108 109)">
+            <use href="#slice" x="2" y="-2"/><use href="#slice" transform="rotate(90)" x="2" y="-2"/>
+            <use href="#slice" transform="rotate(180)" x="2" y="-2"/><use href="#slice" transform="rotate(270)" x="2" y="-2"/>
+          </g>
+          <use href="#slice" transform="translate(225 142) rotate(14)"/>
+        </svg>
+        <span class="art-star">✳</span>
+      </div>
+    </section>
+    <nav class="steps" aria-label="選擇分數活動"></nav>
+    <section class="section" id="station">
+      <div class="section-head">
+        <div><div class="eyebrow" id="step"></div><h2 id="topic" tabindex="-1"></h2><p id="think"></p></div>
+        <a class="section-label" href="#check">做 5 題看看 ↓</a>
+      </div>
+      <div class="flab"></div>
+      <details id="note"><summary>想一想，哪裡容易弄錯？</summary><p></p></details>
+    </section>
+    <section id="check" aria-labelledby="check-title">
+      <div class="check-head"><h2 id="check-title" tabindex="-1">生活小檢核</h2><a href="#station">回操作區 ↑</a></div>
+      <div id="quiz-body"></div>
+    </section>
+    <section class="island-entry" id="island">
+      <div><p class="eyebrow">第 9 單元關卡島</p><h2>分數綜合挑戰</h2><p>報到後挑戰 12 題，每題 20 分，滿分 240 分。含同分母分數加減與分數的整數倍；上面的練習不列入排行榜。</p></div>
+      <a href="/#unit/fractions">開始 12 題挑戰 →</a>
+    </section>
+  </main>
+  <footer>數學闖關島 · 分數研究室 <span>練習進度只保留在這個分頁。</span></footer>
+  <script type="module" src="/fraction.js"></script>
+</body>
+</html>

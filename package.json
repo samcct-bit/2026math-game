@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "五年級數學五單元闖關遊戲",
+  "description": "四上數學十單元及兩個複習關",
   "scripts": {
     "dev": "npx vercel dev",
     "start": "npx vercel dev"

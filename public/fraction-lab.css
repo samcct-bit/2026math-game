@@ -1,0 +1,120 @@
+.flab {
+  font-size: 17px;
+  color: var(--ink);
+  line-height: 1.8;
+  --fl-paint: #54a691;
+}
+.flab button {
+  background: white;
+  border: 1px solid #90b7ab;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 7px 15px;
+  font-weight: 700;
+  color: #255749;
+  line-height: 1.4;
+  touch-action: manipulation;
+}
+.flab button:enabled:hover { border-color: var(--green); box-shadow: 0 2px 5px #2d594521 }
+.flab button:focus-visible { outline: 3px solid #215d99; outline-offset: 3px }
+.flab button:disabled { opacity: .48; cursor: default }
+.flab button[aria-pressed=true], .flab [data-do=trade] { color: white; background: var(--green) }
+.flab .fl-menu, .flab .fl-actions, .flab .fl-loose {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.flab .fl-menu { justify-content: start; font-size: 14px }
+.flab .fl-menu button { padding: 6px 11px }
+.flab [data-do=reset] { border-color: transparent; margin-left: auto }
+.flab .fl-goal { margin: 18px 0; font-size: 1.08em; font-weight: bold }
+.flab .fl-field {
+  background: #f6f8ef;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  text-align: center;
+  padding: 20px 12px;
+  margin-bottom: 16px;
+}
+.flab .fl-actions strong { font-size: 1.25em; min-width: 68px }
+.flab .fl-note {
+  text-align: center;
+  background: #e9f5ec;
+  padding: 12px;
+  border-radius: 12px;
+  color: #295e50;
+  margin-top: 16px;
+}
+.flab .fl-box {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 18px;
+  margin: auto;
+  max-width: 416px;
+  background: #fff0d4;
+  border: 2px solid #c28649;
+  box-shadow: 0 4px #c28649;
+  gap: 6px;
+  padding: 8px;
+}
+.flab .fl-box:has(button:last-child:nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.flab .fl-box button {
+  border: 2px dashed #c28649;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  gap: 5%;
+  padding: 3px;
+}
+.flab .fl-box button[aria-pressed=true] { border: 2px solid #165546 }
+.flab .fl-box i {
+  width: 19%;
+  max-width: 36px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 31% 36%,#85432a 8%,transparent 10%),
+    radial-gradient(circle at 61% 65%,#85432a 8%,transparent 10%),
+    radial-gradient(circle at 70% 28%,#85432a 5%,transparent 7%), #f8ba6b;
+  box-shadow: inset 0 -2px #c28649;
+}
+.flab .fl-bars { max-width: 610px; display: flex; gap: 6px; margin: 12px auto 20px }
+.flab .fl-bar {
+  flex: 1;
+  display: flex;
+  border: 2px solid #42665c;
+  border-radius: 7px;
+  background: white;
+  overflow: hidden;
+}
+.flab .fl-bar i { flex: 1; height: 44px }
+.flab .fl-bar i + i { border-left: 1px solid #42665c }
+.flab .fl-full { background: var(--fl-paint) }
+.flab .fl-ribbon + .fl-ribbon { --fl-paint: #f4a76d }
+.flab .fl-trays {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+  max-width: 640px;
+  margin: auto;
+  gap: 12px;
+  font-weight: bold;
+}
+.flab .fl-trays > div { padding: 8px; background: white; border-radius: 14px }
+.flab .fl-trays .fl-bars { display: grid; gap: 8px; max-width: var(--fl-tray-width); margin-bottom: 8px }
+.flab .fl-loose { align-content: center; min-height: 104px; padding: 8px 0; gap: 5px }
+.flab .fl-loose i, .flab .fl-trays .fl-full {
+  background: #9a5636;
+  box-shadow: inset 0 0 0 3px #bd7853, inset 0 -5px #814629;
+}
+.flab .fl-trays .fl-bar { border-color: #623d26 }
+.flab .fl-loose i, .flab .fl-trays i { height: 32px }
+.flab .fl-loose i { width: 28px; border-radius: 4px }
+@media (max-width: 480px) {
+  .flab .fl-menu, .flab .fl-actions { gap: 5px }
+  .flab .fl-menu button, .flab .fl-actions button { padding: 6px 8px }
+  .flab .fl-box:has(button:last-child:nth-child(3)) { grid-template-columns: 1fr }
+  .flab .fl-box button { min-height: 54px }
+  .flab .fl-field { padding: 12px 7px }
+}
